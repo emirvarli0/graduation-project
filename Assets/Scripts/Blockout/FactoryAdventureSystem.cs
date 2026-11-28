@@ -14,11 +14,13 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
     {
         get
         {
-            if (Instance == null || Instance.inventory.Count == 0 || Instance.dialogueOpen ||
+            int slots = InventorySlotCount();
+            if (Instance == null || slots == 0 || Instance.dialogueOpen ||
                 Instance.pinOpen || Instance.puzzleOpen || Instance.containerOpen || Mouse.current == null)
                 return false;
             Vector2 mouse = Mouse.current.position.ReadValue();
-            Rect inventoryRect = new Rect(16f, 16f, Mathf.Min(188f, Screen.width - 24f), 42f + Instance.inventory.Count * 40f);
+            Rect inventoryRect = InventoryRect(slots);
+            inventoryRect.width = Mathf.Min(inventoryRect.width, Screen.width - 32f);
             return inventoryRect.Contains(new Vector2(mouse.x, Screen.height - mouse.y));
         }
     }
@@ -52,11 +54,9 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
     private readonly bool[] gearsInstalled = new bool[3];
     private string pinInput = string.Empty;
     private string pinMessage = string.Empty;
-    private string feedback;
     private string puzzleMessage;
     private int draggedGearIndex = -1;
     private Vector2 dragPosition;
-    private float feedbackUntil;
     private float gateProgress;
     private float cabinetOpenProgress;
     private GUIStyle bodyStyle;
@@ -66,6 +66,8 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
     private Texture2D buttonTexture;
     private Texture2D gearTexture;
     private Texture2D keyTexture;
+    private Texture2D playerPortrait;     // Resources/Portraits/PlayerPortrait (transparent PNG)
+    private Texture2D technicianPortrait; // Resources/Portraits/TechnicianPortrait (placeholder until real art)
     private Quaternion gateClosedRotation;
     private Quaternion cabinetClosedRotation;
     private Vector3 chestClosedEuler;
@@ -130,7 +132,6 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
     private void InteractTechnician()
     {
         pinOpen = false;
-        dialogueOpen = true;
         if (selectedItem == "Maintenance report" && reportRequested && !reportDelivered)
         {
             DeliverReport();
@@ -138,16 +139,45 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         }
         if (reportDelivered)
         {
-            dialoguePage = DialoguePage.Code;
+            ShowDialogue(DialoguePage.Code, new DialogueLine(false, CodeReminderText));
             return;
         }
-        dialoguePage = reportRequested
-            ? inventory.Contains("Maintenance report") ? DialoguePage.ReportReady : DialoguePage.Reminder
-            : DialoguePage.Intro;
+        if (!reportRequested)
+            ShowDialogue(DialoguePage.Intro, new DialogueLine(false, IntroText));
+        else if (inventory.Contains("Maintenance report"))
+            ShowDialogue(DialoguePage.ReportReady, new DialogueLine(false, ReportReadyText));
+        else
+            ShowDialogue(DialoguePage.Reminder, new DialogueLine(false, ReminderText));
     }
 
-    private enum DialoguePage { Intro, Reminder, ReportReady, Thanks, Code }
+    private const string IntroText = "Ofisteki bakım raporunu bulup bana getirir misin? Raporda dolabın açma kodu da olmalı.";
+    private const string ReminderText = "Bakım raporu ofiste, çalışma masasının yakınında. Bulunca bana geri getir.";
+    private const string ReportReadyText = "Bakım raporunu bulmuşsun. Hattı tekrar devreye almam için bu çok işime yarayacak.";
+    private const string ThanksText = "Teşekkür ederim. Şifreli dolabın kodu 4826. İçindeki parça mekanizmaya uyabilir.";
+    private const string CodeReminderText = "Yardımın için tekrar teşekkürler. Dolabın kodu 4826.";
+
+    private enum DialoguePage { Intro, Reminder, ReportReady, Thanks, Code, Farewell }
     private DialoguePage dialoguePage;
+
+    // A conversation is a list of lines; each line is spoken either by the player (portrait on
+    // the left) or by the NPC (portrait on the right). Only the current speaker is shown.
+    private struct DialogueLine
+    {
+        public bool player;
+        public string text;
+        public DialogueLine(bool player, string text) { this.player = player; this.text = text; }
+    }
+    private readonly List<DialogueLine> dialogueLines = new List<DialogueLine>();
+    private int dialogueLineIndex;
+
+    private void ShowDialogue(DialoguePage page, params DialogueLine[] lines)
+    {
+        dialoguePage = page;
+        dialogueLines.Clear();
+        dialogueLines.AddRange(lines);
+        dialogueLineIndex = 0;
+        dialogueOpen = true;
+    }
 
     private void OpenDrawer()
     {
@@ -237,7 +267,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         }
         AddItem("Maintenance report");
         if (reportVisual != null) reportVisual.SetActive(false);
-        SetFeedback("Bakım raporu envantere eklendi. Teknisyene götür.");
+        PushNotice(NoticeKind.Progress, "GÖREV GÜNCELLENDİ", "Bakım raporu bulundu. Teknisyene götür.", 3.5f);
     }
 
     private void CollectGear(int index)
@@ -311,6 +341,9 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         gearsInstalled[slot] = true;
         if (installedGears[slot] != null) installedGears[slot].gameObject.SetActive(true);
         puzzleMessage = item + " doğru yuvaya oturdu.";
+        int installedCount = (gearsInstalled[0] ? 1 : 0) + (gearsInstalled[1] ? 1 : 0) + (gearsInstalled[2] ? 1 : 0);
+        if (installedCount < 3)
+            PushNotice(NoticeKind.Progress, "GÖREV GÜNCELLENDİ", "Çark yerine oturdu (" + installedCount + "/3).", 3f);
         if (gearsInstalled[0] && gearsInstalled[1] && gearsInstalled[2])
         {
             puzzleOpen = false;
@@ -326,6 +359,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
 
     private void Update()
     {
+        UpdateNotices();
         if (cabinetOpen && cabinetDoor != null && cabinetOpenProgress < 1f)
         {
             cabinetOpenProgress = Mathf.MoveTowards(cabinetOpenProgress, 1f, Time.deltaTime / 0.42f);
@@ -350,7 +384,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
                 gateProgress = 0f;
                 if (gateCollider != null) gateCollider.enabled = false;
                 if (gateLink != null) gateLink.activated = true;
-                SetFeedback("Mekanizma tamamlandı. Kapı açıldı.");
+                PushNotice(NoticeKind.Success, "GÖREV TAMAMLANDI", "Mekanizma çalıştı ve kapı açıldı. Tebrikler!", 5f);
             }
         }
 
@@ -366,18 +400,126 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         if (pinOpen) DrawPinPad();
         if (puzzleOpen) DrawGearPuzzle();
         if (containerOpen) DrawContainer();
-        if (Time.unscaledTime < feedbackUntil && !dialogueOpen && !pinOpen && !puzzleOpen && !containerOpen) DrawFeedback();
+        DrawObjectiveTracker();
+        DrawNotice();
     }
 
     private void MakeStyles()
     {
         panelTexture = SolidTexture(new Color(0.055f, 0.075f, 0.078f, 0.97f));
+        playerPortrait = Resources.Load<Texture2D>("Portraits/PlayerPortrait");
+        technicianPortrait = Resources.Load<Texture2D>("Portraits/TechnicianPortrait");
         buttonTexture = SolidTexture(new Color(0.14f, 0.18f, 0.18f, 1f));
         gearTexture = CreateGearTexture(128, 12);
         keyTexture = CreateKeyTexture(128);
         titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, normal = { textColor = new Color(0.9f, 0.72f, 0.43f) } };
         bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = true, normal = { textColor = new Color(0.88f, 0.87f, 0.78f) } };
         buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 15, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(12, 8, 6, 6), normal = { textColor = Color.white, background = buttonTexture } };
+        MakeDialogueStyles();
+    }
+
+    // ---- Dialogue UI: dark navy panel, name tab, option rows (style of the "Menus and Dialogs" sample) ----
+    private static readonly Color UiBorder = new Color32(0x5B, 0x6A, 0x85, 255);
+    private static readonly Color UiBorderInner = new Color32(0x3D, 0x49, 0x60, 255);
+    private static readonly Color UiAccent = new Color32(0x4A, 0x9E, 0xFF, 255);
+    private static readonly Color UiText = new Color32(0xE6, 0xEC, 0xF7, 255);
+
+    private GUIStyle dialogueTextStyle;
+    private GUIStyle dialogueNameStyle;
+    private GUIStyle optionStyle;
+    private GUIStyle dlgPanelStyle, dlgInnerStyle, dlgTabStyle;
+    private Texture2D dlgPanelTex, dlgInnerTex, dlgTabTex, dlgArrowTex, dlgRadioTex, dlgRadioFilledTex;
+
+    private void MakeDialogueStyles()
+    {
+        dlgPanelTex = CreateRoundedTexture(48, 12, new Color32(0x24, 0x2B, 0x3A, 250), UiBorder, 2f);
+        dlgInnerTex = CreateRoundedTexture(32, 8, new Color(0f, 0f, 0f, 0f), UiBorderInner, 2f);
+        dlgTabTex = CreateRoundedTexture(32, 9, new Color32(0x2F, 0x39, 0x4D, 255), UiBorder, 2f);
+        dlgArrowTex = CreateArrowTexture(32, UiAccent);
+        dlgRadioTex = CreateRoundedTexture(32, 16, new Color(0f, 0f, 0f, 0f), UiText, 3f);
+        dlgRadioFilledTex = CreateRoundedTexture(32, 16, UiAccent, UiAccent, 3f);
+
+        Texture2D normal = CreateRoundedTexture(48, 10, new Color32(0x2F, 0x3A, 0x4D, 255), UiBorder, 2f);
+        Texture2D hover = CreateRoundedTexture(48, 10, new Color32(0x35, 0x4A, 0x6B, 255), UiAccent, 2f);
+        Texture2D pressed = CreateRoundedTexture(48, 10, new Color32(0x2D, 0x50, 0x86, 255), UiAccent, 2f);
+
+        MakeInventoryStyles();
+        MakeNoticeStyles();
+        dlgPanelStyle = SlicedStyle(dlgPanelTex, 12);
+        dlgInnerStyle = SlicedStyle(dlgInnerTex, 8);
+        dlgTabStyle = SlicedStyle(dlgTabTex, 9);
+
+        dialogueTextStyle = new GUIStyle(GUI.skin.label) { fontSize = 21, wordWrap = true, normal = { textColor = UiText } };
+        dialogueNameStyle = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, normal = { textColor = UiText } };
+        optionStyle = new GUIStyle(GUI.skin.button)
+        {
+            fontSize = 18,
+            alignment = TextAnchor.MiddleLeft,
+            border = new RectOffset(12, 12, 12, 12),
+            padding = new RectOffset(44, 12, 4, 4),
+            normal = { background = normal, textColor = UiText },
+            hover = { background = hover, textColor = Color.white },
+            active = { background = pressed, textColor = Color.white },
+            focused = { background = normal, textColor = UiText },
+            onNormal = { background = normal, textColor = UiText }
+        };
+    }
+
+    private static GUIStyle SlicedStyle(Texture2D texture, int corner)
+    {
+        return new GUIStyle { border = new RectOffset(corner, corner, corner, corner), normal = { background = texture } };
+    }
+
+    // Anti-aliased rounded rectangle (fill + border), meant to be 9-sliced. radius == size / 2 gives a circle.
+    private static Texture2D CreateRoundedTexture(int size, int radius, Color fill, Color border, float borderWidth)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        Color32[] pixels = new Color32[size * size];
+        float half = size * 0.5f;
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            float qx = Mathf.Abs(x + 0.5f - half) - (half - radius);
+            float qy = Mathf.Abs(y + 0.5f - half) - (half - radius);
+            float dist = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - radius;
+            float outer = Mathf.Clamp01(0.5f - dist);
+            float inner = Mathf.Clamp01(0.5f - (dist + borderWidth));
+            Color c = Color.Lerp(border, fill, inner);
+            c.a *= outer;
+            pixels[y * size + x] = c;
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return texture;
+    }
+
+    // Downward-pointing triangle ("press to continue" marker).
+    private static Texture2D CreateArrowTexture(int size, Color color)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            filterMode = FilterMode.Bilinear,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        Color32[] pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            // Texture row 0 is the bottom: the tip is at the bottom, the wide edge at the top.
+            float halfWidth = (y + 0.5f) / size * size * 0.5f;
+            Color c = color;
+            c.a = Mathf.Clamp01(halfWidth - Mathf.Abs(x + 0.5f - size * 0.5f) + 0.5f);
+            pixels[y * size + x] = c;
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return texture;
     }
 
     private static Texture2D SolidTexture(Color color)
@@ -388,22 +530,143 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         return texture;
     }
 
+    // ---- Inventory: a row of square slots with a small caption underneath ----
+    private const string WrenchItem = "İngiliz anahtarı";
+    private const float SlotSize = 64f, SlotCell = 88f, SlotCaptionHeight = 20f;
+    private GUIStyle slotStyle, slotSelectedStyle, slotCaptionStyle, slotLetterStyle;
+    private Texture2D reportIconTexture, wrenchIconTexture;
+
+    // The wrench is carried by FactoryGame, everything else lives in this list; both show up as slots here.
+    private static int InventorySlotCount()
+    {
+        if (Instance == null) return 0;
+        bool wrench = FactoryGame.Instance != null && FactoryGame.Instance.CarryingWrench;
+        return Instance.inventory.Count + (wrench ? 1 : 0);
+    }
+
+    private static Rect InventoryRect(int slots)
+    {
+        return new Rect(16f, 16f, slots * SlotCell, SlotSize + 4f + SlotCaptionHeight);
+    }
+
+    private static string ItemCaption(string item)
+    {
+        switch (item)
+        {
+            case "Maintenance report": return "Bakım raporu";
+            case "Chest key": return "Sandık anahtarı";
+            case "Gear I": return "Dişli I";
+            case "Gear II": return "Dişli II";
+            case "Gear III": return "Dişli III";
+            default: return item;
+        }
+    }
+
+    private Texture2D ItemIcon(string item)
+    {
+        if (item.StartsWith("Gear")) return gearTexture;
+        if (item == "Chest key") return keyTexture;
+        if (item == "Maintenance report") return reportIconTexture;
+        if (item == WrenchItem) return wrenchIconTexture;
+        return null;
+    }
+
     private void DrawInventory()
     {
-        if (inventory.Count == 0 || dialogueOpen || pinOpen || puzzleOpen || containerOpen) return;
-        float width = Mathf.Min(188f, Screen.width - 24f);
-        float height = 42f + inventory.Count * 40f;
-        Rect box = new Rect(16f, 16f, width, height);
-        GUI.color = Color.white;
-        GUI.DrawTexture(box, panelTexture);
-        GUI.Label(new Rect(box.x + 12f, box.y + 8f, width - 24f, 24f), "ENVANTER", titleStyle);
-        for (int i = 0; i < inventory.Count; i++)
+        if (dialogueOpen || pinOpen || puzzleOpen || containerOpen) return;
+        bool wrench = FactoryGame.Instance != null && FactoryGame.Instance.CarryingWrench;
+        int slots = inventory.Count + (wrench ? 1 : 0);
+        if (slots == 0) return;
+        Rect area = InventoryRect(slots);
+        // On a very narrow screen shrink the cell so the row still fits.
+        float cell = Mathf.Min(SlotCell, (Screen.width - 32f) / slots);
+
+        for (int i = 0; i < slots; i++)
         {
-            float y = box.y + 35f + i * 40f;
-            GUI.color = inventory[i] == selectedItem ? new Color(0.44f, 0.34f, 0.18f) : Color.white;
-            if (GUI.Button(new Rect(box.x + 10f, y, width - 20f, 34f), inventory[i], buttonStyle)) selectedItem = inventory[i];
+            string item = i < inventory.Count ? inventory[i] : WrenchItem;
+            bool selected = item == selectedItem;
+            float cellX = area.x + i * cell;
+            Rect slot = new Rect(cellX + (cell - SlotSize) * .5f, area.y, SlotSize, SlotSize);
+
+            GUI.color = Color.white;
+            if (GUI.Button(slot, GUIContent.none, selected ? slotSelectedStyle : slotStyle)) selectedItem = item;
+
+            Texture2D icon = ItemIcon(item);
+            Rect iconRect = new Rect(slot.x + 12f, slot.y + 12f, SlotSize - 24f, SlotSize - 24f);
+            GUI.color = selected ? Color.white : UiText;
+            if (icon != null) GUI.DrawTexture(iconRect, icon, ScaleMode.ScaleToFit, true);
+            else GUI.Label(slot, item.Substring(0, 1).ToUpperInvariant(), slotLetterStyle);
+
+            GUI.color = selected ? Color.white : new Color32(0x9A, 0xA6, 0xBA, 255);
+            GUI.Label(new Rect(cellX, slot.yMax + 2f, cell, SlotCaptionHeight), ItemCaption(item), slotCaptionStyle);
         }
         GUI.color = Color.white;
+    }
+
+    private void MakeInventoryStyles()
+    {
+        Texture2D normal = CreateRoundedTexture(48, 8, new Color32(0x1E, 0x25, 0x33, 245), UiBorder, 2f);
+        Texture2D hover = CreateRoundedTexture(48, 8, new Color32(0x2C, 0x3B, 0x58, 250), UiAccent, 2f);
+        Texture2D selected = CreateRoundedTexture(48, 8, new Color32(0x2D, 0x4A, 0x7A, 255), UiAccent, 4f);
+        slotStyle = SlicedStyle(normal, 10);
+        slotStyle.hover.background = hover;
+        slotStyle.active.background = selected;
+        slotSelectedStyle = SlicedStyle(selected, 10);
+        slotCaptionStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.UpperCenter, clipping = TextClipping.Overflow };
+        slotLetterStyle = new GUIStyle(GUI.skin.label) { fontSize = 28, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = UiText } };
+        reportIconTexture = CreateReportIcon(64);
+        wrenchIconTexture = CreateWrenchIcon(64);
+    }
+
+    // Simple white silhouettes (tinted at draw time).
+    private static Texture2D CreateReportIcon(int size)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+        };
+        Color32[] pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            bool paper = x >= 14 && x < 50 && y >= 6 && y < 58;
+            bool line = x >= 21 && x < 43 && ((y >= 18 && y < 21) || (y >= 28 && y < 31) || (y >= 38 && y < 41) || (y >= 48 && y < 51));
+            pixels[y * size + x] = paper && !line ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return texture;
+    }
+
+    private static Texture2D CreateWrenchIcon(int size)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+        };
+        Color32[] pixels = new Color32[size * size];
+        Vector2 head = new Vector2(size * 0.68f, size * 0.68f);
+        Vector2 tail = new Vector2(size * 0.14f, size * 0.14f);
+        Vector2 axis = (head - tail).normalized;
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+            float along = Vector2.Dot(p - tail, axis);
+            float across = Vector2.Dot(p - tail, new Vector2(-axis.y, axis.x));
+            bool handle = along >= 0f && along <= (head - tail).magnitude && Mathf.Abs(across) <= size * 0.065f;
+            float headDist = (p - head).magnitude;
+            bool jaw = headDist <= size * 0.2f;
+            // Open jaw: a slot cut into the head, pointing away from the handle.
+            float headAlong = Vector2.Dot(p - head, axis);
+            float headAcross = Vector2.Dot(p - head, new Vector2(-axis.y, axis.x));
+            bool notch = headAlong > 0f && Mathf.Abs(headAcross) <= size * 0.075f;
+            bool inside = handle || (jaw && !notch);
+            pixels[y * size + x] = inside ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return texture;
     }
 
     private void DrawContainer()
@@ -670,40 +933,114 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
 
     private void DrawDialogue()
     {
-        float width = Mathf.Min(720f, Screen.width - 32f);
-        Rect box = new Rect((Screen.width - width) * .5f, Screen.height - 250f, width, 222f);
-        GUI.color = Color.white;
-        GUI.DrawTexture(box, panelTexture);
-        GUI.Label(new Rect(box.x + 24f, box.y + 14f, width - 48f, 26f), "VARDİYA TEKNİSYENİ", titleStyle);
-        GUI.Label(new Rect(box.x + 24f, box.y + 48f, width - 48f, 66f), DialogueText(), bodyStyle);
-        float buttonY = box.y + 126f;
-        string choice = dialoguePage == DialoguePage.Intro ? "Bakım raporunu bulup getireceğim." :
-            dialoguePage == DialoguePage.ReportReady ? "Bakım raporunu teslim et." : "Tamam.";
-        if (GUI.Button(new Rect(box.x + 24f, buttonY, width - 48f, 38f), choice, buttonStyle))
-        {
-            if (dialoguePage == DialoguePage.Intro)
-            {
-                reportRequested = true;
-                if (reportVisual != null) reportVisual.SetActive(true);
-                dialoguePage = DialoguePage.Reminder;
-            }
-            else if (dialoguePage == DialoguePage.ReportReady) DeliverReport();
-            else dialogueOpen = false;
-        }
-        if (dialoguePage == DialoguePage.Intro && GUI.Button(new Rect(box.x + 24f, buttonY + 42f, width - 48f, 34f), "Şimdilik değil.", buttonStyle)) dialogueOpen = false;
-    }
+        if (dialogueLines.Count == 0) { dialogueOpen = false; return; }
+        dialogueLineIndex = Mathf.Clamp(dialogueLineIndex, 0, dialogueLines.Count - 1);
+        DialogueLine line = dialogueLines[dialogueLineIndex];
+        bool lastLine = dialogueLineIndex >= dialogueLines.Count - 1;
 
-    private string DialogueText()
-    {
+        // Layout: an inner text frame on top, option rows (last line only) underneath.
+        const float frameInset = 8f, frameHeight = 112f, optionHeight = 42f, optionGap = 6f;
+        int optionCount = !lastLine ? 0 : dialoguePage == DialoguePage.Intro ? 2 : 1;
+        float width = Mathf.Min(780f, Screen.width - 32f);
+        float height = frameInset + frameHeight + (optionCount > 0 ? 10f + optionCount * (optionHeight + optionGap) : 0f) + frameInset;
+        Rect box = new Rect((Screen.width - width) * .5f, Screen.height - height - 28f, width, height);
+        Rect frame = new Rect(box.x + frameInset, box.y + frameInset, width - frameInset * 2f, frameHeight);
+        GUI.color = Color.white;
+        GUI.Box(box, GUIContent.none, dlgPanelStyle);
+        GUI.Box(frame, GUIContent.none, dlgInnerStyle);
+
+        // Only the current speaker's portrait is visible: the player on the left, the NPC on
+        // the right. It stands beside the panel, overlaps its edge and rises above it.
+        DrawSpeakerPortrait(box, line.player);
+
+        // Name tab on the speaker's side, with the little blue marker.
+        string speaker = line.player ? "FABRİKA İŞÇİSİ" : "VARDİYA TEKNİSYENİ";
+        float tabWidth = dialogueNameStyle.CalcSize(new GUIContent(speaker)).x + 58f;
+        float tabX = line.player ? box.x + 44f : box.xMax - 44f - tabWidth;
+        Rect tab = new Rect(tabX, box.y - 34f, tabWidth, 38f);
+        GUI.Box(tab, GUIContent.none, dlgTabStyle);
+        GUI.color = UiAccent;
+        GUI.DrawTexture(new Rect(tab.x + 16f, tab.y + 13f, 8f, 8f), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.Label(new Rect(tab.x + 34f, tab.y, tabWidth - 40f, 34f), speaker, dialogueNameStyle);
+
+        const float inset = 46f;
+        float textWidth = width - inset * 2f;
+        GUI.Label(new Rect(box.x + inset, frame.y + 14f, textWidth, frameHeight - 24f), line.text, dialogueTextStyle);
+
+        if (!lastLine)
+        {
+            // Click anywhere on the text frame (or press Space/Enter) to continue.
+            bool key = Event.current.type == EventType.KeyDown &&
+                (Event.current.keyCode == KeyCode.Space || Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
+            if (key) Event.current.Use();
+            bool clicked = GUI.Button(frame, GUIContent.none, GUIStyle.none);
+            float bob = Mathf.Sin(Time.unscaledTime * 5f) * 3f;
+            GUI.DrawTexture(new Rect(frame.xMax - 40f, frame.yMax - 34f + bob, 18f, 15f), dlgArrowTex);
+            if (clicked || key) dialogueLineIndex++;
+            return;
+        }
+
+        float optionY = frame.yMax + 10f;
+        Rect firstOption = new Rect(box.x + frameInset, optionY, width - frameInset * 2f, optionHeight);
+        Rect secondOption = new Rect(firstOption.x, optionY + optionHeight + optionGap, firstOption.width, optionHeight);
         switch (dialoguePage)
         {
-            case DialoguePage.Intro: return "Ofisteki bakım raporunu bulup bana getirir misin? Raporda dolabın açma kodu da olmalı.";
-            case DialoguePage.Reminder: return "Bakım raporu ofiste, çalışma masasının yakınında. Bulunca bana geri getir.";
-            case DialoguePage.ReportReady: return "Bakım raporunu bulmuşsun. Hattı tekrar devreye almam için bu çok işime yarayacak.";
-            case DialoguePage.Thanks: return "Teşekkür ederim. Şifreli dolabın kodu 4826. İçindeki parça mekanizmaya uyabilir.";
-            case DialoguePage.Code: return "Yardımın için tekrar teşekkürler. Dolabın kodu 4826.";
-            default: return string.Empty;
+            case DialoguePage.Intro:
+                if (OptionRow(firstOption, "Bakım raporunu bulup getireceğim."))
+                {
+                    reportRequested = true;
+                    PushNotice(NoticeKind.NewQuest, "YENİ GÖREV", "Ofisteki bakım raporunu bul ve teknisyene getir.", 4.5f);
+                    if (reportVisual != null) reportVisual.SetActive(true);
+                    ShowDialogue(DialoguePage.Reminder,
+                        new DialogueLine(true, "Bakım raporunu bulup getireceğim."),
+                        new DialogueLine(false, ReminderText));
+                }
+                else if (OptionRow(secondOption, "Şimdilik değil."))
+                {
+                    ShowDialogue(DialoguePage.Farewell,
+                        new DialogueLine(true, "Şimdilik değil."),
+                        new DialogueLine(false, "Peki, hazır olunca bana uğra."));
+                }
+                break;
+            case DialoguePage.ReportReady:
+                if (OptionRow(firstOption, "Bakım raporunu teslim et.")) DeliverReport();
+                break;
+            default:
+                if (OptionRow(firstOption, "Tamam.")) dialogueOpen = false;
+                break;
         }
+    }
+
+    // One selectable answer: rounded row with a radio dot that fills in on hover.
+    private bool OptionRow(Rect rect, string label)
+    {
+        bool clicked = GUI.Button(rect, label, optionStyle);
+        bool hovered = rect.Contains(Event.current.mousePosition);
+        GUI.DrawTexture(new Rect(rect.x + 16f, rect.y + rect.height * .5f - 7f, 14f, 14f), hovered ? dlgRadioFilledTex : dlgRadioTex);
+        return clicked;
+    }
+
+    private void DrawSpeakerPortrait(Rect box, bool playerSpeaking)
+    {
+        Texture2D portrait = playerSpeaking ? playerPortrait : technicianPortrait;
+        if (portrait == null) return;
+
+        const float overlap = 34f; // how far the portrait reaches over the panel edge
+        float aspect = (float)portrait.width / portrait.height;
+        float height = Mathf.Min(300f, box.yMax - 8f);
+        float roomOnSide = playerSpeaking ? box.x + overlap : Screen.width - box.xMax + overlap;
+        float portraitWidth = height * aspect;
+        if (portraitWidth > roomOnSide)
+        {
+            portraitWidth = roomOnSide;
+            height = portraitWidth / aspect;
+        }
+        if (portraitWidth < 90f) return; // no space on a very narrow screen
+
+        float x = playerSpeaking ? box.x + overlap - portraitWidth : box.xMax - overlap;
+        GUI.color = Color.white;
+        GUI.DrawTexture(new Rect(x, box.yMax - height, portraitWidth, height), portrait, ScaleMode.ScaleToFit, true);
     }
 
     private void DeliverReport()
@@ -711,8 +1048,11 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         RemoveItem("Maintenance report");
         reportDelivered = true;
         codeKnown = true;
-        dialoguePage = DialoguePage.Thanks;
-        dialogueOpen = true;
+        PushNotice(NoticeKind.Success, "GÖREV TAMAMLANDI", "Bakım raporu teslim edildi. Dolap kodunu öğrendin.", 4.5f);
+        PushNotice(NoticeKind.NewQuest, "YENİ GÖREV", "Üç çarkı bul ve mekanizmayı çalıştır.", 4.5f);
+        ShowDialogue(DialoguePage.Thanks,
+            new DialogueLine(true, "Bakım raporunu buldum, buyur."),
+            new DialogueLine(false, ThanksText));
     }
 
     private void DrawPinPad()
@@ -758,18 +1098,180 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         if (GUI.Button(new Rect(box.x + 24f, box.y + height - 48f, width - 48f, 34f), "Kapat", buttonStyle)) pinOpen = false;
     }
 
-    private void DrawFeedback()
+    // ---- Notices (toasts) and the objective tracker, same look as the dialogue panel ----
+    private enum NoticeKind { Info, Progress, NewQuest, Success }
+    private struct Notice
     {
-        float width = Mathf.Min(560f, Screen.width - 32f);
-        Rect box = new Rect((Screen.width - width) * .5f, Screen.height - 70f, width, 44f);
-        GUI.color = Color.white;
-        GUI.DrawTexture(box, panelTexture);
-        GUI.Label(new Rect(box.x + 16f, box.y + 8f, width - 32f, 28f), feedback, bodyStyle);
+        public NoticeKind kind;
+        public string title;
+        public string text;
+        public float duration;
     }
 
+    private static readonly Color UiAmber = new Color32(0xFF, 0xC8, 0x57, 255);
+    private static readonly Color UiSuccess = new Color32(0x5B, 0xD6, 0x8A, 255);
+
+    private readonly Queue<Notice> noticeQueue = new Queue<Notice>();
+    private Notice currentNotice;
+    private bool hasNotice;
+    private float noticeAge;
+    private GUIStyle noticeTextStyle;
+    private Texture2D dlgCheckTex;
+
+    private bool AnyPanelOpen => dialogueOpen || pinOpen || puzzleOpen || containerOpen;
+
+    // Plain one-line hint ("Sandık açıldı", "Bu eşya zaten envanterinde" ...).
     private void SetFeedback(string message)
     {
-        feedback = message;
-        feedbackUntil = Time.unscaledTime + 2.6f;
+        PushNotice(NoticeKind.Info, "BİLGİ", message, 3f);
+    }
+
+    private void PushNotice(NoticeKind kind, string title, string text, float duration)
+    {
+        var notice = new Notice { kind = kind, title = title, text = text, duration = duration };
+        if (hasNotice && currentNotice.kind == notice.kind && currentNotice.text == text) { noticeAge = 0f; return; }
+        // A new hint replaces an old hint straight away; quest notices wait their turn.
+        if (hasNotice && kind == NoticeKind.Info && currentNotice.kind == NoticeKind.Info)
+        {
+            currentNotice = notice;
+            noticeAge = 0f;
+            return;
+        }
+        noticeQueue.Enqueue(notice);
+        while (noticeQueue.Count > 4) noticeQueue.Dequeue();
+    }
+
+    // Notices only count down while no panel covers the screen, so none is missed behind a dialogue.
+    private void UpdateNotices()
+    {
+        if (AnyPanelOpen) return;
+        if (!hasNotice && noticeQueue.Count > 0)
+        {
+            currentNotice = noticeQueue.Dequeue();
+            hasNotice = true;
+            noticeAge = 0f;
+        }
+        if (!hasNotice) return;
+        noticeAge += Time.unscaledDeltaTime;
+        if (noticeAge >= currentNotice.duration) hasNotice = false;
+    }
+
+    private static Color NoticeAccent(NoticeKind kind)
+    {
+        return kind == NoticeKind.NewQuest ? UiAmber : kind == NoticeKind.Success ? UiSuccess : UiAccent;
+    }
+
+    // Panel with a name tab on top (marker + title), like the dialogue box. `box` is the panel itself.
+    private void DrawTitledPanel(Rect box, string title, Color accent, bool check)
+    {
+        GUI.Box(box, GUIContent.none, dlgPanelStyle);
+        GUI.Box(new Rect(box.x + 6f, box.y + 6f, box.width - 12f, box.height - 12f), GUIContent.none, dlgInnerStyle);
+
+        float tabWidth = dialogueNameStyle.CalcSize(new GUIContent(title)).x + (check ? 78f : 58f);
+        Rect tab = new Rect(box.x + 24f, box.y - 34f, tabWidth, 38f);
+        GUI.Box(tab, GUIContent.none, dlgTabStyle);
+        Color previous = GUI.color;
+        GUI.color = new Color(accent.r, accent.g, accent.b, previous.a);
+        if (check) GUI.DrawTexture(new Rect(tab.x + 12f, tab.y + 8f, 18f, 18f), dlgCheckTex);
+        else GUI.DrawTexture(new Rect(tab.x + 16f, tab.y + 13f, 8f, 8f), Texture2D.whiteTexture);
+        GUI.color = previous;
+        GUI.Label(new Rect(tab.x + (check ? 38f : 34f), tab.y, tabWidth - 40f, 34f), title, dialogueNameStyle);
+    }
+
+    private void DrawNotice()
+    {
+        if (!hasNotice || AnyPanelOpen) return;
+        const float slideTime = 0.3f, fadeTime = 0.4f;
+        float slide = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(noticeAge / slideTime));
+        float fade = Mathf.Clamp01((currentNotice.duration - noticeAge) / fadeTime);
+
+        float width = Mathf.Min(520f, Screen.width - 32f);
+        float textHeight = noticeTextStyle.CalcHeight(new GUIContent(currentNotice.text), width - 44f);
+        float height = Mathf.Max(60f, textHeight + 28f);
+        Rect box = new Rect((Screen.width - width) * .5f, 56f - (1f - slide) * 90f, width, height);
+
+        bool success = currentNotice.kind == NoticeKind.Success;
+        Color accent = NoticeAccent(currentNotice.kind);
+        GUI.color = new Color(1f, 1f, 1f, fade);
+        DrawTitledPanel(box, currentNotice.title, accent, success);
+        GUI.color = new Color(1f, 1f, 1f, fade);
+        GUI.Label(new Rect(box.x + 22f, box.y + 14f, width - 44f, textHeight), currentNotice.text, noticeTextStyle);
+        GUI.color = Color.white;
+    }
+
+    // Always-visible current objective, top right.
+    private string CurrentObjective(out string detail)
+    {
+        detail = null;
+        if (gateOpen) return null;
+        if (!reportRequested) return "Vardiya teknisyeniyle konuş.";
+        if (!reportDelivered)
+            return inventory.Contains("Maintenance report")
+                ? "Bakım raporunu teknisyene teslim et."
+                : "Ofiste bakım raporunu bul.";
+        int installed = 0;
+        for (int i = 0; i < gearsInstalled.Length; i++) if (gearsInstalled[i]) installed++;
+        detail = "Yerleştirilen çark: " + installed + "/3";
+        return "Üç çarkı bul ve mekanizmayı çalıştır.";
+    }
+
+    private void DrawObjectiveTracker()
+    {
+        if (AnyPanelOpen) return;
+        string objective = CurrentObjective(out string detail);
+        if (objective == null) return;
+
+        float width = Mathf.Min(330f, Screen.width - 32f);
+        float textHeight = noticeTextStyle.CalcHeight(new GUIContent(objective), width - 44f);
+        float detailHeight = detail != null ? 22f : 0f;
+        Rect box = new Rect(Screen.width - width - 16f, 56f, width, textHeight + detailHeight + 28f);
+        GUI.color = Color.white;
+        DrawTitledPanel(box, "GÖREV", UiAmber, false);
+        GUI.Label(new Rect(box.x + 22f, box.y + 14f, width - 44f, textHeight), objective, noticeTextStyle);
+        if (detail != null)
+        {
+            GUI.color = new Color32(0x9A, 0xA6, 0xBA, 255);
+            GUI.Label(new Rect(box.x + 22f, box.y + 14f + textHeight, width - 44f, 22f), detail, slotCaptionStyle2);
+            GUI.color = Color.white;
+        }
+    }
+
+    private void MakeNoticeStyles()
+    {
+        noticeTextStyle = new GUIStyle(GUI.skin.label) { fontSize = 18, wordWrap = true, normal = { textColor = UiText } };
+        slotCaptionStyle2 = new GUIStyle(GUI.skin.label) { fontSize = 14, normal = { textColor = Color.white } };
+        dlgCheckTex = CreateCheckTexture(32);
+    }
+
+    private GUIStyle slotCaptionStyle2;
+
+    private static Texture2D CreateCheckTexture(int size)
+    {
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.HideAndDontSave, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
+        };
+        Vector2 a = new Vector2(size * 0.16f, size * 0.52f);
+        Vector2 b = new Vector2(size * 0.42f, size * 0.26f);
+        Vector2 c = new Vector2(size * 0.86f, size * 0.74f);
+        float thickness = size * 0.075f;
+        Color32[] pixels = new Color32[size * size];
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+            float d = Mathf.Min(SegmentDistance(p, a, b), SegmentDistance(p, b, c));
+            pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(thickness - d + 0.5f));
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        return texture;
+    }
+
+    private static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+    {
+        Vector2 ab = b - a;
+        float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+        return (p - (a + ab * t)).magnitude;
     }
 }

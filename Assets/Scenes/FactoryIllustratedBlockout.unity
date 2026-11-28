@@ -147,7 +147,7 @@ Transform:
   m_GameObject: {fileID: 2138054}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.75, y: 0.56, z: 3.45}
+  m_LocalPosition: {x: 0.75, y: 0.56, z: 3.75}
   m_LocalScale: {x: 4.2, y: 1.02, z: 1.15}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -259,7 +259,7 @@ Transform:
   m_GameObject: {fileID: 5430902}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.75, y: 1.22, z: 3.45}
+  m_LocalPosition: {x: 0.75, y: 1.22, z: 3.75}
   m_LocalScale: {x: 1.42, y: 0.045, z: 0.48}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5163,8 +5163,8 @@ MonoBehaviour:
   m_IgnoreNavMeshObstacle: 1
   m_OverrideTileSize: 0
   m_TileSize: 256
-  m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
+  m_OverrideVoxelSize: 1
+  m_VoxelSize: 0.1
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 6cfb4d24c63e6fa4d92657d3bf968c32, type: 2}
   m_BuildHeightMesh: 0
@@ -6605,7 +6605,7 @@ NavMeshAgent:
   m_GameObject: {fileID: 481781697}
   m_Enabled: 1
   m_AgentTypeID: 0
-  m_Radius: 0.38
+  m_Radius: 0.3
   m_Speed: 3.2
   m_Acceleration: 14
   avoidancePriority: 50
@@ -20912,7 +20912,7 @@ Transform:
   m_GameObject: {fileID: 1431064142}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.75, y: 1.12, z: 3.45}
+  m_LocalPosition: {x: 0.75, y: 1.12, z: 3.75}
   m_LocalScale: {x: 4.45, y: 0.16, z: 1.32}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -24717,6 +24717,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1667505552}
   - component: {fileID: 1667505553}
+  - component: {fileID: 1667505554}
   m_Layer: 0
   m_Name: "Workshop \u2022 warm task lamp"
   m_TagString: Untagged
@@ -24804,6 +24805,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1667505554
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1667505551}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1676795528
 GameObject:
   m_ObjectHideFlags: 0
@@ -26519,7 +26549,7 @@ Transform:
   m_GameObject: {fileID: 1772184468}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.5, y: 0.35, z: 4.15}
+  m_LocalPosition: {x: -0.5, y: 0.35, z: 4.4500003}
   m_LocalScale: {x: 2.1, y: 0.7, z: 0.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -32047,6 +32077,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2031928405}
   - component: {fileID: 2031928406}
+  - component: {fileID: 2031928407}
   m_Layer: 0
   m_Name: Soft factory key light
   m_TagString: Untagged
@@ -32134,6 +32165,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &2031928407
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2031928404}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &2039712449
 GameObject:
   m_ObjectHideFlags: 0
@@ -32728,7 +32788,7 @@ Transform:
   m_GameObject: {fileID: 2066798033}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.95, y: 1.57, z: 3.85}
+  m_LocalPosition: {x: 1.95, y: 1.57, z: 4.15}
   m_LocalScale: {x: 0.86, y: 0.66, z: 0.08}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -34056,6 +34116,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &2147000003
@@ -34145,6 +34206,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &2147000007
@@ -34234,6 +34296,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &2147000011
@@ -34323,6 +34386,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &2147000015
@@ -34412,6 +34476,7 @@ MeshRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
+  m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
 --- !u!33 &2147000019

@@ -6,6 +6,7 @@ public sealed class FactoryGame : MonoBehaviour
 {
     public static FactoryGame Instance { get; private set; }
     public bool PanelOpen => panel != Panel.None;
+    public bool CarryingWrench => carryingWrench; // shown as a slot by FactoryAdventureSystem's inventory
     public bool RightHoldActive => repairProgress > 0f || CanRepairHere();
 
     [SerializeField] private Camera sceneCamera;
@@ -131,7 +132,6 @@ public sealed class FactoryGame : MonoBehaviour
             bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true, normal = { textColor = new Color(.91f,.87f,.73f) } };
             promptStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(.96f,.89f,.65f) } };
         }
-        DrawInventory();
         if (repairProgress > 0f) DrawRepairProgress();
         if (panel == Panel.None) DrawInteractionPrompts();
         if (panel == Panel.None) return;
@@ -194,16 +194,6 @@ public sealed class FactoryGame : MonoBehaviour
         texture.Apply();
         texture.filterMode=FilterMode.Bilinear;
         return texture;
-    }
-
-    private void DrawInventory()
-    {
-        // Keep the screen clear until the player actually carries an item.
-        if (!carryingWrench || FactoryAdventureSystem.PanelOpen) return;
-        Rect bar = new Rect(Mathf.Max(12f,Screen.width-440f),125f,178f,60f);
-        GUI.color = new Color(.075f,.095f,.105f,.94f); GUI.DrawTexture(bar,lineTexture); GUI.color = Color.white;
-        GUI.Label(new Rect(bar.x+12,bar.y+4,150,22),"ENVANTER",bodyStyle);
-        if (carryingWrench) GUI.Label(new Rect(bar.x+12,bar.y+29,155,25),"İngiliz anahtarı",bodyStyle);
     }
 
     private void DrawLocker(Rect box)

@@ -171,7 +171,7 @@ public sealed class PointAndClickController : MonoBehaviour
 
         moveDestination = destination;
         pendingMove = true;
-        destinationIndicator?.ShowAt(point);
+        destinationIndicator?.ShowAt(destination);
     }
 
     private void MoveToInteractable(BlockoutInteractable interactable)
@@ -194,21 +194,28 @@ public sealed class PointAndClickController : MonoBehaviour
     {
         destination = requestedPoint;
 
-        if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh &&
-            NavMesh.SamplePosition(requestedPoint, out NavMeshHit navHit,
-                navMeshSampleDistance, agent.areaMask))
+        if (agent != null && agent.isActiveAndEnabled && agent.isOnNavMesh)
         {
+            // The agent stands on a baked NavMesh, so it may only ever walk along it.
+            // Props such as desks and cabinets are holes (the grey areas) in that mesh:
+            // a click on one resolves to the nearest walkable point instead, and a click
+            // with no walkable point nearby is ignored. Never fall back to a straight-line
+            // move here, because that walks the character through solid props.
+            if (!NavMesh.SamplePosition(requestedPoint, out NavMeshHit navHit,
+                    navMeshSampleDistance, agent.areaMask))
+                return false;
+
             agent.isStopped = false;
-            if (agent.SetDestination(navHit.position))
-            {
-                manualMotion = false;
-                destination = navHit.position;
-                return true;
-            }
+            if (!agent.SetDestination(navHit.position))
+                return false;
+
+            manualMotion = false;
+            destination = navHit.position;
+            return true;
         }
 
-        // Keep the prototype playable if the scene's NavMesh is missing or stale.
-        // The blockout is open, so a direct ground-plane move is a useful fallback.
+        // Only when the agent is not on any NavMesh at all (missing or stale bake) keep
+        // the prototype playable with a direct ground-plane move.
         BeginManualMotion(requestedPoint);
         destination = manualDestination;
         return true;
@@ -326,23 +333,25 @@ public sealed class PointAndClickController : MonoBehaviour
             {
                 if (agent.pathStatus == NavMeshPathStatus.PathInvalid)
                 {
-                    BeginManualMotion(requestedPoint);
-                    return;
-                }
-
-                if (agent.pathStatus == NavMeshPathStatus.PathPartial &&
-                    Vector3.Distance(agent.pathEndPosition, requestedPoint) > interactionRange)
-                {
-                    BeginManualMotion(requestedPoint);
+                    CancelCommand();
                     return;
                 }
 
                 float stopRange = Mathf.Max(interactionRange, agent.stoppingDistance);
                 if (agent.remainingDistance > stopRange) return;
+
+                // End of a partial path (target sits on a separate walkable island) but
+                // still too far to interact: give up here instead of cutting through props.
+                if (agent.pathStatus == NavMeshPathStatus.PathPartial &&
+                    Vector3.Distance(transform.position, requestedPoint) > interactionRange)
+                {
+                    CancelCommand();
+                    return;
+                }
             }
             else if (Vector3.Distance(transform.position, requestedPoint) > interactionRange)
             {
-                BeginManualMotion(requestedPoint);
+                CancelCommand();
                 return;
             }
         }
@@ -371,11 +380,12 @@ public sealed class PointAndClickController : MonoBehaviour
 
         if (agent == null || !agent.isOnNavMesh || agent.pathPending) return;
 
-        if (agent.hasPath && agent.pathStatus != NavMeshPathStatus.PathComplete)
+        // A partial path is fine: the agent just walks to the closest reachable point.
+        if (agent.hasPath && agent.pathStatus == NavMeshPathStatus.PathInvalid)
         {
+            pendingMove = false;
             agent.isStopped = true;
             agent.ResetPath();
-            BeginManualMotion(moveDestination);
             return;
         }
 

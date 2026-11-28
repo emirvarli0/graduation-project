@@ -221,10 +221,10 @@ public static class QuestRoomBuilder
         AddBlock(root, "Service board", new Vector3(-4.55f, 2.4f, 4.62f), new Vector3(2.5f, 1.18f, 0.08f), frame);
         AddBlock(root, "Board paper", new Vector3(-4.55f, 2.42f, 4.55f), new Vector3(2.12f, 0.83f, 0.04f), metal);
         AddBlock(root, "Board status stripe", new Vector3(-4.55f, 2.72f, 4.51f), new Vector3(1.48f, 0.07f, 0.035f), amber);
-        AddBlock(root, "Repair bench base", new Vector3(0.75f, 0.56f, 3.45f), new Vector3(4.2f, 1.02f, 1.15f), frame);
-        AddBlock(root, "Repair bench top", new Vector3(0.75f, 1.12f, 3.45f), new Vector3(4.45f, 0.16f, 1.32f), metal);
-        AddBlock(root, "Bench inset", new Vector3(0.75f, 1.22f, 3.45f), new Vector3(1.42f, 0.045f, 0.48f), inset);
-        AddBlock(root, "Diagnostic screen", new Vector3(1.95f, 1.57f, 3.85f), new Vector3(0.86f, 0.66f, 0.08f), teal);
+        AddBlock(root, "Repair bench base", new Vector3(0.75f, 0.56f, 3.75f), new Vector3(4.2f, 1.02f, 1.15f), frame);
+        AddBlock(root, "Repair bench top", new Vector3(0.75f, 1.12f, 3.75f), new Vector3(4.45f, 0.16f, 1.32f), metal);
+        AddBlock(root, "Bench inset", new Vector3(0.75f, 1.22f, 3.75f), new Vector3(1.42f, 0.045f, 0.48f), inset);
+        AddBlock(root, "Diagnostic screen", new Vector3(1.95f, 1.57f, 4.15f), new Vector3(0.86f, 0.66f, 0.08f), teal);
         GameObject cabinetA = AddBlock(root, "Parts cabinet A", new Vector3(5.2f, 1.2f, 1.5f), new Vector3(1.1f, 2.4f, 0.75f), frame);
         cabinetA.layer = 2;
         // Place the code cabinet on the left long wall as the player enters.
@@ -305,7 +305,7 @@ public static class QuestRoomBuilder
         gearTwo.SetActive(false);
         gearPickups = new[] { null, gearTwo };
 
-        AddBlock(root, "Office divider file stack", new Vector3(-0.5f, 0.35f, 4.15f), new Vector3(2.1f, 0.7f, 0.4f), paper);
+        AddBlock(root, "Office divider file stack", new Vector3(-0.5f, 0.35f, 4.45f), new Vector3(2.1f, 0.7f, 0.4f), paper);
     }
 
     private static GameObject CreateReportPickup(Transform parent, Vector3 position, Material paper,
@@ -657,6 +657,8 @@ public static class QuestRoomBuilder
     {
         var surface = Object.FindFirstObjectByType<NavMeshSurface>();
         if (surface == null) return;
+        surface.overrideVoxelSize = true; // fine cells keep narrow gaps between props walkable
+        surface.voxelSize = 0.1f;
         surface.BuildNavMesh();
         if (AssetDatabase.LoadAssetAtPath<NavMeshData>(FactoryNavMeshPath) != null)
             AssetDatabase.DeleteAsset(FactoryNavMeshPath);

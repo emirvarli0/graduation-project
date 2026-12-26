@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ad3f1a6244264542a9797af1e03f628, type: 3}
+  m_Name: NPC_SUPERVISOR
+  m_EditorClassIdentifier: Assembly-CSharp::InvestigationNpcDefinition
+  npcId: NPC_SUPERVISOR
+  displayName: "\u015Eef R\u0131fat"
+  storyRole: "Porsuk \u2014 vardiya amiri"
+  placeholderColor: {r: 0.9607843, g: 0.36078432, b: 0.4117647, a: 1}
+  modelPrefab: {fileID: 4024770964579108558, guid: df9e0c99957115d48892fbb0adfd828b, type: 3}
+  dialoguePortrait: {fileID: 2800000, guid: f3717789628bc764aa4224b91f7b91d1, type: 3}
+  modelLocalPosition: {x: 0, y: 0, z: 0}
+  modelLocalEulerAngles: {x: 0, y: 180, z: 0}
+  modelLocalScale: {x: 1.18, y: 1.18, z: 1.18}

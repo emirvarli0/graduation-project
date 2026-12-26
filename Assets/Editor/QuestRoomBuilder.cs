@@ -7,7 +7,7 @@ using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 
 /// <summary>Builds the connected workshop extension and hooks its fetch quest into the factory scene.</summary>
-public static class QuestRoomBuilder
+public static partial class QuestRoomBuilder
 {
     private const string FactoryScene = "Assets/Scenes/FactoryIllustratedBlockout.unity";
     private const string WorkshopScene = "Assets/Scenes/WorkshopQuestRoom.unity";

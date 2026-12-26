@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ad3f1a6244264542a9797af1e03f628, type: 3}
+  m_Name: NPC_MEDIC
+  m_EditorClassIdentifier: Assembly-CSharp::InvestigationNpcDefinition
+  npcId: NPC_MEDIC
+  displayName: "Hem\u015Fire Nermin"
+  storyRole: "Leylek \u2014 revir g\xF6revlisi"
+  placeholderColor: {r: 0.34509805, g: 0.8392157, b: 0.5529412, a: 1}
+  modelPrefab: {fileID: 367930686438769495, guid: 3759a073ed9235647bcda9b82c66a8e8, type: 3}
+  dialoguePortrait: {fileID: 2800000, guid: e61d545e0e12e3a41a332e406d0fe130, type: 3}
+  modelLocalPosition: {x: 0, y: 0, z: 0}
+  modelLocalEulerAngles: {x: 0, y: 180, z: 0}
+  modelLocalScale: {x: 1.18, y: 1.18, z: 1.18}

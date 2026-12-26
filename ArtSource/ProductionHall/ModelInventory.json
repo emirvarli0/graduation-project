@@ -1,0 +1,50 @@
+[
+  {
+    "model": "P03_Press",
+    "source_parts": 101,
+    "faces": 7588,
+    "export_material_meshes": 9
+  },
+  {
+    "model": "P02_CutSaw",
+    "source_parts": 69,
+    "faces": 5211,
+    "export_material_meshes": 7
+  },
+  {
+    "model": "P04_Lathe",
+    "source_parts": 55,
+    "faces": 4384,
+    "export_material_meshes": 6
+  },
+  {
+    "model": "TimberCrate",
+    "source_parts": 50,
+    "faces": 2908,
+    "export_material_meshes": 4
+  },
+  {
+    "model": "Workbench",
+    "source_parts": 24,
+    "faces": 1296,
+    "export_material_meshes": 5
+  },
+  {
+    "model": "EvidenceDeskProps",
+    "source_parts": 16,
+    "faces": 1008,
+    "export_material_meshes": 6
+  },
+  {
+    "model": "SteelStockPallet",
+    "source_parts": 27,
+    "faces": 2034,
+    "export_material_meshes": 3
+  },
+  {
+    "model": "OverheadCrane",
+    "source_parts": 80,
+    "faces": 5018,
+    "export_material_meshes": 5
+  }
+]

@@ -1,39 +1,64 @@
-# Graduation Project
+# Fabrikanın Kalbi
 
-Unity graduation project with an illustrated factory blockout and a point-and-click prototype.
+Fabrikada örtbas edilen bir cinayetin izini süren, stilize 3D point-and-click soruşturma macerası. Bölüm 1'in güncel adı **Rutin Kaza**.
 
-## Requirements
+![Güncel fabrika yerleşimi](Docs/Current-Factory-Layout.png)
 
-- Unity `6000.3.8f1` (the version recorded in `ProjectSettings/ProjectVersion.txt`)
-- Git
+## Başlangıç
 
-Open the repository root in Unity Hub. On first open, Unity resolves the packages in `Packages/manifest.json` and creates the local `Library/` cache.
+1. Git ve Unity Hub kur. Unity'nin **6000.3.8f1** sürümünü kullan.
+2. Depoyu klonla: `git clone https://github.com/emirvarli0/graduation-project.git`
+3. Unity Hub ile klonlanan proje kökünü aç. İlk açılışta Unity paketleri indirir ve yerel önbelleği oluşturur.
+4. `Assets/Scenes/FactoryRework.unity` sahnesini aç ve Play'e bas.
 
-## Scenes
+Windows Player için Unity'de **Tools > Crew > Vize > Build Rework Windows Player** menüsünü kullan.
 
-- `Assets/Scenes/FactoryIllustratedBlockout.unity` — illustrated 2.5D factory prototype with the playable goat, point-and-click movement, and factory interactions; this is the current build scene.
-- `Assets/Scenes/WorkshopQuestRoom.unity` — connected workshop quest room prototype.
-- `Assets/Scenes/SampleScene.unity` — original Unity sample scene.
+## Tasarım ve yapay zekâ rehberleri
 
-The Build Settings scene list currently contains `FactoryIllustratedBlockout`. Open either prototype scene directly in Unity to work on it. Add other scenes to **File > Build Profiles** if you want them included in a player build.
+- [Bölüm 1 tasarım brief'i (PDF)](Docs/Fabrikanin-Kalbi-Bolum-1-Tasarimi.pdf) — hikâye, karakterler, ana bulmaca zinciri, ek bulmacalar ve hedef deneyim.
+- [Üretim rehberi ve yol haritası](Docs/Fabrikanin-Kalbi-Uretim-Rehberi.md) — mevcut uygulama, karakter sanat dili, fabrika planı, hierarchy, teknik sistemler ve iş paketleri.
+- [AGENTS.md](AGENTS.md) — Codex ve ekip için çalışma kuralları, korunacak tasarım kararları ve doğrulama.
+- [CLAUDE.md](CLAUDE.md) — Claude için aynı proje bağlamına giriş.
 
-## Controls
+Yeni bir iş veya AI oturumu bu belgeler üzerinden başlatılmalı. Eski sahneler ve `Docs/` altındaki diğer raporlar geliştirme geçmişini içerir.
 
-- Left-click a walkable floor to move.
-- Left-click a marked object to approach and inspect it.
-- Right-click to cancel the current command.
+## Güncel durum
 
-## Blockout generators
+- Oynanabilir keçi, üç NPC (Porsuk Rıfat, Leylek Nermin, Kaplumbağa Ziya), stil uyumlu portreler ve fiziksel oda yerleşimleri hazır.
+- Ana üretim holü R13 korunarak 12 çevre odası, mobilyalar, geçişler ve hiyerarşi yeniden düzenlendi.
+- Mevcut WO-17 soruşturma prototipi tıkla-yürü, envanter, diyalog, delil ve teknik kat geçişiyle çalışıyor.
+- Yeni PDF'deki Orhan soruşturması, Bant 3 ve Rutin Kaza bulmaca zinciri sonraki uygulama aşamasıdır.
 
-In Unity, use **Tools > Crew > Generate Factory Blockout** or **Tools > Crew > Generate Illustrated Factory Blockout**. The illustrated generator also installs the playable character and factory quest objects. Generators save scenes under `Assets/Scenes/`, keep baked NavMesh data in `Assets/Blockout/NavMeshes/`, and write preview images to `Builds/BlockoutPreviews/` (ignored by Git). Running a generator replaces its generated scene.
+## Kontroller
 
-## Team workflow
+| Girdi | Eylem |
+| --- | --- |
+| Sol tık | Yürü, etkileşimli nesneye veya NPC'ye yaklaş ve incele |
+| Sağ tık | Mevcut hareket komutunu iptal et |
+| Fare tekerleği | Kamera yakınlığı |
+| M | Harita |
+| Tab | Soruşturma defteri |
+| Esc | Açık paneli kapat |
 
-1. Update your local `main` branch before starting a task.
-2. Create a branch for the change, for example `feature/interactions`, `fix/movement`, or `art/factory-props`.
-3. Keep commits focused and include the matching `.meta` file whenever you add, move, or remove an asset.
-4. Push the branch and open a Pull Request into `main` so the other person can review it.
+Mevcut prototipi test etmek için personel girişinden başla ve WO-17 bakım iş emrini bul.
 
-The project is already configured to serialize Unity scenes as text and to keep visible `.meta` files. Keep those settings enabled. On Windows, run `.\scripts\Configure-UnityYamlMerge.ps1` once after cloning to set up Unity's scene and prefab merge tool for this checkout. On macOS or Linux, configure UnityYAMLMerge using the [Smart Merge guide](https://docs.unity3d.com/6000.3/Documentation/Manual/SmartMerge.html). Coordinate edits to the same scene or prefab; Unity scene files can still conflict when both people change the same objects.
+## Proje yapısı
 
-Do not commit Unity's generated `Library/`, `Temp/`, `Logs/`, `obj/`, `UserSettings/`, or local build output. Git ignores these folders.
+| Yol | İçerik |
+| --- | --- |
+| `Assets/Scenes/FactoryRework.unity` | Güncel başlangıç sahnesi |
+| `Assets/Characters/` | Keçi ve NPC prefabları, modeller, materyaller |
+| `Assets/Resources/Portraits/` | Diyalog portreleri |
+| `Assets/Scripts/` | Oyun sistemleri, hareket, soruşturma ve etkileşim |
+| `Assets/Editor/` | Unity kurulum, sahne ve doğrulama araçları |
+| `ArtSource/` | Düzenlenebilir Blender kaynakları ve üretim scriptleri |
+| `Docs/` | Brief, üretim rehberi ve doğrulama raporları |
+| `Packages/`, `ProjectSettings/` | Unity paket ve proje ayarları |
+
+## Ekip çalışması
+
+Güncel `main` üzerinden ayrı bir feature branch aç. Aynı sahne veya prefab üzerinde eş zamanlı çalışmadan önce ekip içinde koordinasyon kur. Unity assetleri ile `.meta` dosyalarını birlikte commit et. `Library`, `Temp`, `Builds`, yerel loglar ve Blender otomatik yedekleri Git dışında tutulur. Mevcut sahneyi düzenlemek için önce sahne ve ilgili scripti incele; bütün sahneyi yeniden üreten araçlar onaylı yerleşimi değiştirebilir.
+
+Her değişiklikten sonra Unity derlemesini ve ilgili özelliğin Play modunu kontrol et. Yerleşim değişikliğinde **Tools > Crew > Vize > Validate Rework** ile rota kontrolü yap.
+
+Son mevcut prototip doğrulamaları: [32 rota](Docs/Validation/FactoryRework-routes.txt), [uçtan uca Play testi](Docs/Validation/FactoryRework-playtest.txt), [oda düzeni](Docs/Validation/PeripheralRooms.txt), [NPC yerleşimi](Docs/Validation/NPC-placement.txt).

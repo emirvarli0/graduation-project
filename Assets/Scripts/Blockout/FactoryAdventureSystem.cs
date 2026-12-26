@@ -7,6 +7,7 @@ using UnityEngine.InputSystem;
 /// <summary>Inventory, report quest, and three-gear mechanism for the connected factory rooms.</summary>
 public sealed class FactoryAdventureSystem : MonoBehaviour
 {
+    public bool investigationOnly;
     public static FactoryAdventureSystem Instance { get; private set; }
     public static bool PanelOpen => Instance != null &&
         (Instance.dialogueOpen || Instance.pinOpen || Instance.puzzleOpen || Instance.containerOpen);
@@ -16,9 +17,14 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         {
             int slots = InventorySlotCount();
             if (Instance == null || slots == 0 || Instance.dialogueOpen ||
-                Instance.pinOpen || Instance.puzzleOpen || Instance.containerOpen || Mouse.current == null)
+                Instance.pinOpen || Instance.puzzleOpen || Instance.containerOpen)
                 return false;
+#if ENABLE_LEGACY_INPUT_MANAGER
+            Vector2 mouse = Input.mousePosition;
+#else
+            if (Mouse.current == null) return false;
             Vector2 mouse = Mouse.current.position.ReadValue();
+#endif
             Rect inventoryRect = InventoryRect(slots);
             inventoryRect.width = Mathf.Min(inventoryRect.width, Screen.width - 32f);
             return inventoryRect.Contains(new Vector2(mouse.x, Screen.height - mouse.y));
@@ -156,8 +162,59 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
     private const string ThanksText = "Teşekkür ederim. Şifreli dolabın kodu 4826. İçindeki parça mekanizmaya uyabilir.";
     private const string CodeReminderText = "Yardımın için tekrar teşekkürler. Dolabın kodu 4826.";
 
-    private enum DialoguePage { Intro, Reminder, ReportReady, Thanks, Code, Farewell }
+    private enum DialoguePage { Intro, Reminder, ReportReady, Thanks, Code, Farewell, Observation }
     private DialoguePage dialoguePage;
+    private string observationSpeaker;
+    private Texture2D observationPortrait;
+
+    /// <summary>Resolve the current witness's portrait through its persistent identity.</summary>
+    public void ShowObservation(InvestigationSpot spot, string text)
+    {
+        bool playerSpeaking = spot.kind != InvestigationSpot.SpotKind.Witness;
+        var identity = spot.GetComponent<InvestigationNpcIdentity>();
+        Texture2D portrait = !playerSpeaking && identity != null && identity.definition != null
+            ? identity.definition.dialoguePortrait
+            : null;
+        ShowObservation(spot.title, text, playerSpeaking, portrait);
+    }
+
+    /// <summary>Additional map witnesses share the team's existing portrait dialogue UI.</summary>
+    public void ShowObservation(string speaker, string text, bool playerSpeaking, Texture2D portrait = null)
+    {
+        ClosePanels();
+        string[] paragraphs = text.Split(new[] { "\n\n" }, System.StringSplitOptions.RemoveEmptyEntries);
+        var lines = new DialogueLine[paragraphs.Length];
+        for (int i = 0; i < paragraphs.Length; i++) lines[i] = new DialogueLine(playerSpeaking, paragraphs[i]);
+        ShowDialogue(DialoguePage.Observation, lines);
+        observationSpeaker = speaker;
+        observationPortrait = portrait;
+    }
+
+    public void ClosePanels()
+    {
+        dialogueOpen = false; pinOpen = false; puzzleOpen = false; containerOpen = false;
+        draggedGearIndex = -1;
+    }
+
+    public void AcceptReportQuest()
+    {
+        if (!dialogueOpen || dialoguePage != DialoguePage.Intro) return;
+        reportRequested = true;
+        PushNotice(NoticeKind.NewQuest, "YENİ GÖREV", "Ofisteki bakım raporunu bul ve teknisyene getir.", 4.5f);
+        if (reportVisual != null) reportVisual.SetActive(true);
+        ShowDialogue(DialoguePage.Reminder,
+            new DialogueLine(true, "Bakım raporunu bulup getireceğim."),
+            new DialogueLine(false, ReminderText));
+    }
+
+    public bool SubmitCabinetCode(string code)
+    {
+        if (!codeKnown) { SetFeedback("Önce teknisyenden kodu öğren."); return false; }
+        if (code != CabinetCode) { pinInput = string.Empty; pinMessage = "Kod yanlış."; return false; }
+        cabinetOpen = true; cabinetOpenProgress = 0f; pinOpen = false; pinMessage = string.Empty;
+        SetFeedback("Dolap açıldı. İçini görmek için dolaba tekrar tıkla.");
+        return true;
+    }
 
     // A conversation is a list of lines; each line is spoken either by the player (portrait on
     // the left) or by the NPC (portrait on the right). Only the current speaker is shown.
@@ -172,6 +229,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
 
     private void ShowDialogue(DialoguePage page, params DialogueLine[] lines)
     {
+        observationSpeaker = null; observationPortrait = null;
         dialoguePage = page;
         dialogueLines.Clear();
         dialogueLines.AddRange(lines);
@@ -300,6 +358,9 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         selectedItem = item;
     }
 
+    public void AddInvestigationDocument(string item) => AddItem(item);
+    public bool HasInvestigationDocument(string item) => inventory.Contains(item);
+
     private void RemoveItem(string item)
     {
         inventory.Remove(item);
@@ -389,6 +450,9 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         }
 
         bool escape = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+#if ENABLE_LEGACY_INPUT_MANAGER
+        escape |= Input.GetKeyDown(KeyCode.Escape);
+#endif
         if (escape) { dialogueOpen = false; pinOpen = false; puzzleOpen = false; containerOpen = false; draggedGearIndex = -1; }
     }
 
@@ -400,7 +464,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         if (pinOpen) DrawPinPad();
         if (puzzleOpen) DrawGearPuzzle();
         if (containerOpen) DrawContainer();
-        DrawObjectiveTracker();
+        if (!investigationOnly) DrawObjectiveTracker();
         DrawNotice();
     }
 
@@ -567,6 +631,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         if (item.StartsWith("Gear")) return gearTexture;
         if (item == "Chest key") return keyTexture;
         if (item == "Maintenance report") return reportIconTexture;
+        if (investigationOnly) return item == "Teknik kat yetkisi" ? keyTexture : reportIconTexture;
         if (item == WrenchItem) return wrenchIconTexture;
         return null;
     }
@@ -941,9 +1006,19 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         // Layout: an inner text frame on top, option rows (last line only) underneath.
         const float frameInset = 8f, frameHeight = 112f, optionHeight = 42f, optionGap = 6f;
         int optionCount = !lastLine ? 0 : dialoguePage == DialoguePage.Intro ? 2 : 1;
-        float width = Mathf.Min(780f, Screen.width - 32f);
+        const float margin = 16f, portraitOverlap = 34f;
+        float width = Mathf.Min(780f, Screen.width - margin * 2f);
+        float boxX = (Screen.width - width) * .5f;
+        var portrait = SpeakerPortrait(line.player);
+        if (portrait != null && boxX + portraitOverlap < 160f)
+        {
+            // On smaller game windows reserve one side for the current speaker instead of hiding the portrait.
+            float reserve = Mathf.Clamp(Screen.width * .22f, 100f, 190f);
+            width = Mathf.Min(width, Screen.width - margin * 2f - reserve + portraitOverlap);
+            boxX = line.player ? Screen.width - margin - width : margin;
+        }
         float height = frameInset + frameHeight + (optionCount > 0 ? 10f + optionCount * (optionHeight + optionGap) : 0f) + frameInset;
-        Rect box = new Rect((Screen.width - width) * .5f, Screen.height - height - 28f, width, height);
+        Rect box = new Rect(boxX, Screen.height - height - 28f, width, height);
         Rect frame = new Rect(box.x + frameInset, box.y + frameInset, width - frameInset * 2f, frameHeight);
         GUI.color = Color.white;
         GUI.Box(box, GUIContent.none, dlgPanelStyle);
@@ -951,10 +1026,11 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
 
         // Only the current speaker's portrait is visible: the player on the left, the NPC on
         // the right. It stands beside the panel, overlaps its edge and rises above it.
-        DrawSpeakerPortrait(box, line.player);
+        DrawSpeakerPortrait(box, line.player, portrait);
 
         // Name tab on the speaker's side, with the little blue marker.
         string speaker = line.player ? "FABRİKA İŞÇİSİ" : "VARDİYA TEKNİSYENİ";
+        if (!line.player && dialoguePage == DialoguePage.Observation && !string.IsNullOrEmpty(observationSpeaker)) speaker = observationSpeaker.ToUpperInvariant();
         float tabWidth = dialogueNameStyle.CalcSize(new GUIContent(speaker)).x + 58f;
         float tabX = line.player ? box.x + 44f : box.xMax - 44f - tabWidth;
         Rect tab = new Rect(tabX, box.y - 34f, tabWidth, 38f);
@@ -989,12 +1065,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
             case DialoguePage.Intro:
                 if (OptionRow(firstOption, "Bakım raporunu bulup getireceğim."))
                 {
-                    reportRequested = true;
-                    PushNotice(NoticeKind.NewQuest, "YENİ GÖREV", "Ofisteki bakım raporunu bul ve teknisyene getir.", 4.5f);
-                    if (reportVisual != null) reportVisual.SetActive(true);
-                    ShowDialogue(DialoguePage.Reminder,
-                        new DialogueLine(true, "Bakım raporunu bulup getireceğim."),
-                        new DialogueLine(false, ReminderText));
+                    AcceptReportQuest();
                 }
                 else if (OptionRow(secondOption, "Şimdilik değil."))
                 {
@@ -1021,9 +1092,15 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         return clicked;
     }
 
-    private void DrawSpeakerPortrait(Rect box, bool playerSpeaking)
+    private Texture2D SpeakerPortrait(bool playerSpeaking)
     {
-        Texture2D portrait = playerSpeaking ? playerPortrait : technicianPortrait;
+        if (playerSpeaking) return playerPortrait;
+        if (dialoguePage == DialoguePage.Observation && observationPortrait != null) return observationPortrait;
+        return technicianPortrait;
+    }
+
+    private void DrawSpeakerPortrait(Rect box, bool playerSpeaking, Texture2D portrait)
+    {
         if (portrait == null) return;
 
         const float overlap = 34f; // how far the portrait reaches over the panel edge
@@ -1080,20 +1157,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         if (GUI.Button(new Rect(startX + cell + gap, startY + 3f * (cell + gap), cell, 40f), "0", buttonStyle) && codeKnown && pinInput.Length < 4) pinInput += "0";
         if (GUI.Button(new Rect(startX + (cell + gap) * 2f, startY + 3f * (cell + gap), cell, 40f), "Aç", buttonStyle))
         {
-            if (!codeKnown) SetFeedback("Önce teknisyenden kodu öğren.");
-            else if (pinInput == CabinetCode)
-            {
-                cabinetOpen = true;
-                cabinetOpenProgress = 0f;
-                pinOpen = false;
-                pinMessage = string.Empty;
-                SetFeedback("Dolap açıldı. İçini görmek için dolaba tekrar tıkla.");
-            }
-            else
-            {
-                pinInput = string.Empty;
-                pinMessage = "Kod yanlış.";
-            }
+            SubmitCabinetCode(pinInput);
         }
         if (GUI.Button(new Rect(box.x + 24f, box.y + height - 48f, width - 48f, 34f), "Kapat", buttonStyle)) pinOpen = false;
     }

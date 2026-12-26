@@ -73,6 +73,8 @@ namespace ClaudeMCP.Editor
 
         static ClaudeBridge()
         {
+            // Import workers load editor assemblies too; only the actual editor may own this bridge.
+            if (AssetDatabase.IsAssetImportWorkerProcess()) return;
             EditorApplication.update += ProcessQueue;
             Application.logMessageReceivedThreaded += OnLogMessage;
             AssemblyReloadEvents.beforeAssemblyReload += StopServer;

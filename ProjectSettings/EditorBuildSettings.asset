@@ -6,6 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/FactoryRework.unity
+    guid: ab6e4bea57eb72741847b0ce88c0cd3a
+  - enabled: 1
+    path: Assets/Scenes/FactoryInvestigation.unity
+    guid: 3d4f964cd40a8cd418162e302674bad3
+  - enabled: 1
     path: Assets/Scenes/FactoryIllustratedBlockout.unity
     guid: 09765ae13e629644c8fc80848d42de76
   m_configObjects:

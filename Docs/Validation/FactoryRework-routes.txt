@@ -1,0 +1,33 @@
+32/32 route/access checks
+PASS Room Personel girişi ve turnikeler
+PASS Room Soyunma odası
+PASS Room Duş ve tuvalet
+PASS Room Yemekhane ve mola
+PASS Room İdari ofisler / müdüriyet
+PASS Room Kontrol ve güvenlik
+PASS Room Arşiv ve dosya odası
+PASS Room Revir
+PASS Room Laboratuvar ve kalite kontrol
+PASS Room Depo ve sevkiyat
+PASS Room Bakım atölyesi
+PASS Room Kazan dairesi
+PASS Room Ana üretim holü
+PASS Spot Şef Rıfat @ (-27.40, 0.09, 7.00)
+PASS Spot Makine sicili @ (-19.00, 0.00, 21.60)
+PASS Spot İstasyon karşılaştırma terminali @ (-12.00, 0.00, 21.60)
+PASS Spot Revizyon defteri @ (-4.00, 0.00, 21.60)
+PASS Spot Revizyon karşılaştırması @ (3.00, 0.00, 21.60)
+PASS Spot Hemşire Nermin @ (12.70, 0.06, 20.50)
+PASS Spot Vardiya iş emri WO-17 @ (-14.50, 0.00, -25.00)
+PASS Spot Usta Ziya @ (-2.70, 0.06, -22.00)
+PASS Spot Eski parça üzerindeki seri numarası @ (-2.00, 0.00, -1.60)
+PASS Spot Olay formu ve ölüm saati @ (1.50, 0.00, -4.20)
+PASS Spot P-03 bakım kumandası @ (1.60, 0.00, 0.80)
+PASS Spot P-02 kesim istasyonu @ (-12.00, 0.00, -1.90)
+PASS Spot P-04 torna istasyonu @ (10.00, 0.00, -1.90)
+PASS Spot Teknik kat geçişi @ (13.00, 0.00, -12.80)
+PASS Technical landing unreachable before work closure
+PASS Locked stair footprint cannot be reached from production
+PASS Tape approach from (-9.00, 0.00, 0.00) uses the only opening
+PASS Tape approach from (6.00, 0.00, 0.00) uses the only opening
+PASS Tape approach from (-2.00, 0.00, 6.80) uses the only opening

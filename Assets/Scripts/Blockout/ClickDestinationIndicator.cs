@@ -35,6 +35,8 @@ public sealed class ClickDestinationIndicator : MonoBehaviour
     private void Update()
     {
         if (!visible || visualRoot == null) return;
+        if (propertyBlock == null) propertyBlock = new MaterialPropertyBlock();
+        if (meshRenderer == null) { visible = false; visualRoot.SetActive(false); return; }
 
         elapsed += Time.deltaTime;
         float progress = Mathf.Clamp01(elapsed / Mathf.Max(0.1f, duration));

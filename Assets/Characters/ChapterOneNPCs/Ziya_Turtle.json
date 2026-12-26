@@ -1,0 +1,449 @@
+{
+  "height": 1.74,
+  "materials": [
+    {
+      "name": "Ziya_Ink",
+      "baseHex": "292B2B",
+      "shadowHex": "292B2B"
+    },
+    {
+      "name": "Ziya_Seam",
+      "baseHex": "514A42",
+      "shadowHex": "514A42"
+    },
+    {
+      "name": "Ziya_Ivory",
+      "baseHex": "E9DFC8",
+      "shadowHex": "BDAE99"
+    },
+    {
+      "name": "Ziya_Leather",
+      "baseHex": "776054",
+      "shadowHex": "53443D"
+    },
+    {
+      "name": "Ziya_Sole",
+      "baseHex": "41413B",
+      "shadowHex": "2D302F"
+    },
+    {
+      "name": "Ziya_Brass",
+      "baseHex": "BBA06A",
+      "shadowHex": "806C49"
+    },
+    {
+      "name": "Ziya_Steel",
+      "baseHex": "A6B2AB",
+      "shadowHex": "687D77"
+    },
+    {
+      "name": "Ziya_Paper",
+      "baseHex": "E5DEC9",
+      "shadowHex": "E5DEC9"
+    },
+    {
+      "name": "Ziya_GroundShadow",
+      "baseHex": "C6BEA9",
+      "shadowHex": "C6BEA9"
+    },
+    {
+      "name": "Ziya_EyeWhite",
+      "baseHex": "F1E8D0",
+      "shadowHex": "C3B7A0"
+    },
+    {
+      "name": "Ziya_Nose",
+      "baseHex": "504B43",
+      "shadowHex": "393630"
+    },
+    {
+      "name": "Ziya_Fur",
+      "baseHex": "93A381",
+      "shadowHex": "697E65"
+    },
+    {
+      "name": "Ziya_Muzzle",
+      "baseHex": "AFAD8B",
+      "shadowHex": "82886A"
+    },
+    {
+      "name": "Ziya_Iris",
+      "baseHex": "B39C56",
+      "shadowHex": "786A3F"
+    },
+    {
+      "name": "Ziya_Shell",
+      "baseHex": "8C8962",
+      "shadowHex": "616347"
+    },
+    {
+      "name": "Ziya_ShellRim",
+      "baseHex": "B19B66",
+      "shadowHex": "86754D"
+    },
+    {
+      "name": "Ziya_ShellLine",
+      "baseHex": "535B43",
+      "shadowHex": "535B43"
+    },
+    {
+      "name": "Ziya_Overalls",
+      "baseHex": "74877A",
+      "shadowHex": "50685E"
+    },
+    {
+      "name": "Ziya_OverallsEdge",
+      "baseHex": "596D63",
+      "shadowHex": "41584F"
+    },
+    {
+      "name": "Ziya_Shirt",
+      "baseHex": "AE8A59",
+      "shadowHex": "826B47"
+    },
+    {
+      "name": "Ziya_Cuff",
+      "baseHex": "C3A574",
+      "shadowHex": "907847"
+    },
+    {
+      "name": "Ziya_Patch",
+      "baseHex": "9D9F7D",
+      "shadowHex": "737D61"
+    }
+  ],
+  "parts": [
+    {
+      "name": "Ziya_Continuous_overall_waist_and_legs",
+      "outlineWidth": 0.0027825545299368084
+    },
+    {
+      "name": "Ziya_Rolled_trouser_hem_1",
+      "outlineWidth": 0.0018306279802215847
+    },
+    {
+      "name": "Ziya_Continuous_work_shoe_1",
+      "outlineWidth": 0.0029290047683545356
+    },
+    {
+      "name": "Ziya_Toe_cap_seam_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Boot_lace_10",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Boot_lace_11",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Rolled_trouser_hem_1.001",
+      "outlineWidth": 0.0018306279802215847
+    },
+    {
+      "name": "Ziya_Continuous_work_shoe_1.001",
+      "outlineWidth": 0.0029290047683545356
+    },
+    {
+      "name": "Ziya_Toe_cap_seam_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Boot_lace_10.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Boot_lace_11.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Knee_crease_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Knee_crease_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Continuous_garment_and_sleeves",
+      "outlineWidth": 0.0029290047683545356
+    },
+    {
+      "name": "Ziya_Cuff_1",
+      "outlineWidth": 0.0019038530994304479
+    },
+    {
+      "name": "Ziya_Continuous_hand_and_wrist_1",
+      "outlineWidth": 0.0021967535762659014
+    },
+    {
+      "name": "Ziya_Finger_crease_1_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Finger_crease_11",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Cuff_1.001",
+      "outlineWidth": 0.0019038530994304479
+    },
+    {
+      "name": "Ziya_Continuous_hand_and_wrist_1.001",
+      "outlineWidth": 0.0021967535762659014
+    },
+    {
+      "name": "Ziya_Finger_crease_1_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Finger_crease_11.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Overall_front_bib",
+      "outlineWidth": 0.0019038530994304479
+    },
+    {
+      "name": "Ziya_Fitted_suspender_strap_1",
+      "outlineWidth": 0.0014645023841772678
+    },
+    {
+      "name": "Ziya_Suspender_brass_rivet_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Fitted_suspender_strap_1.001",
+      "outlineWidth": 0.0014645023841772678
+    },
+    {
+      "name": "Ziya_Suspender_brass_rivet_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Bib_tool_pocket",
+      "outlineWidth": 0.0019038530994304479
+    },
+    {
+      "name": "Ziya_Pocket_stitching",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Pocket_stitching_001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Enamel_identification_badge",
+      "outlineWidth": 0.004613182510158393
+    },
+    {
+      "name": "Ziya_Badge_lettering",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Badge_lettering_001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Mended_sleeve_seam_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Mended_sleeve_seam_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Trouser_mending_patch",
+      "outlineWidth": 0.0019038530994304479
+    },
+    {
+      "name": "Ziya_Mending_stitch",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Mending_stitch_001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Mending_stitch_002",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Continuous_carapace_and_rolled_rim",
+      "outlineWidth": 0.0027825545299368084
+    },
+    {
+      "name": "Ziya_Carapace_scute_ring_0_48",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Carapace_scute_ring_1_0",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Shell_central_scute_0",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Outer_scute_0",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Shell_central_scute_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Outer_scute_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Shell_central_scute_2",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Outer_scute_2",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Shell_central_scute_3",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Outer_scute_3",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Shell_central_scute_4",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Outer_scute_4",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Shell_central_scute_5",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Outer_scute_5",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Shell_weathering_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Shell_weathering_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Continuous_turtle_head_and_throat",
+      "outlineWidth": 0.0029290047683545356
+    },
+    {
+      "name": "Ziya_Tailored_collar_1",
+      "outlineWidth": 0.0019038530994304479
+    },
+    {
+      "name": "Ziya_Tailored_collar_1.001",
+      "outlineWidth": 0.0019038530994304479
+    },
+    {
+      "name": "Ziya_Inset_eye_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Small_eye_glint_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Upper_eyelid_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Lower_eyelid_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Expressive_eyebrow_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Turtle_nostril_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Old_eye_wrinkle_10",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Old_eye_wrinkle_11",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Inset_eye_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Small_eye_glint_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Upper_eyelid_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Lower_eyelid_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Expressive_eyebrow_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Turtle_nostril_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Old_eye_wrinkle_10.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Old_eye_wrinkle_11.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Wry_beak_mouth",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Age_throat_fold_0",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Age_throat_fold_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Age_throat_fold_2",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Ziya_Wrench_handle",
+      "outlineWidth": 0.004613182510158393
+    },
+    {
+      "name": "Ziya_Open_wrench_jaw",
+      "outlineWidth": 0.004613182510158393
+    },
+    {
+      "name": "Ziya_Oil_rag",
+      "outlineWidth": 0.004613182510158393
+    },
+    {
+      "name": "Ziya_Small_turtle_tail",
+      "outlineWidth": 0.004613182510158393
+    }
+  ]
+}

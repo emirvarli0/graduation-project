@@ -1,0 +1,1 @@
+Nermin_Stork imported and prefab created. Height=2,360 m; base triangles=152584; renderers=19; masked contour vertices=1331; shader errors=0; rig=none (static pose).

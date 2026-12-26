@@ -1,0 +1,13 @@
+PASS: 12 rebuilt peripheral rooms; production and existing interaction roots preserved; 32/32 route/access checks
+R01 / Personel girişi ve turnikeler / 18 × 12 m
+R02 / Soyunma odası / 18 × 14 m
+R03 / Duş ve tuvalet / 18 × 10 m
+R04 / Yemekhane ve mola / 18 × 12 m
+R05 / İdari ofisler / müdüriyet / 18 × 16 m
+R06 / Kontrol ve güvenlik / 15 × 16 m
+R07 / Arşiv ve dosya odası / 15 × 16 m
+R08 / Revir / 16 × 16 m
+R09 / Laboratuvar ve kalite kontrol / 18 × 27 m
+R10 / Depo ve sevkiyat / 18 × 37 m
+R11 / Bakım atölyesi / 13 × 18 m
+R12 / Kazan dairesi / 13 × 18 m

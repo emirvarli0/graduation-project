@@ -1,0 +1,16 @@
+PASS end-to-end mission via real walking, camera picking, wrong-answer recovery and upper-floor arrival
+PASS initial upper landing locked
+PASS walked and picked: Teknik kat geçişi
+PASS walked and picked: Vardiya iş emri WO-17
+PASS walked and picked: Eski parça üzerindeki seri numarası
+PASS walked and picked: Olay formu ve ölüm saati
+PASS walked and picked: İstasyon karşılaştırma terminali
+PASS walked and picked: Makine sicili
+PASS both station errors recoverable; P-03 confirmed
+PASS walked and picked: İstasyon karşılaştırma terminali
+PASS walked and picked: Revizyon defteri
+PASS both archive errors recoverable; approval carried in inventory
+PASS walked and picked: Revizyon karşılaştırması
+PASS work order closed; visible line state changed; gate/link unlocked; upper route exists
+PASS walked and picked: P-03 bakım kumandası
+PASS clicked stair access, physically walked to upper landing and reached ending / B-17 objective

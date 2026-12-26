@@ -1,0 +1,22 @@
+[
+  {
+    "assembly": "Static",
+    "lod": 1,
+    "triangles": 18013
+  },
+  {
+    "assembly": "Static",
+    "lod": 2,
+    "triangles": 6805
+  },
+  {
+    "assembly": "Flywheel",
+    "lod": 1,
+    "triangles": 4548
+  },
+  {
+    "assembly": "Flywheel",
+    "lod": 2,
+    "triangles": 1718
+  }
+]

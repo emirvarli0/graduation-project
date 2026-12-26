@@ -19,29 +19,38 @@ public static class GoatWorkerSetup
     [MenuItem("Tools/Crew/Build Goat Worker Prefab")]
     public static void Build()
     {
+        BuildStorybookModel(Root, ModelPath, Root+"/StorybookDefinition.json", PrefabPath,
+            "GoatFactoryWorker", 2.15f, "ArtSource/StorybookUnityImport.txt", "ArtSource/GoatFactoryWorker_UnityPreview.png");
+    }
+
+    // The goat and NPCs use the same pigment mapping, combined meshes and ink weights.
+    public static void BuildStorybookModel(string outputRoot, string modelPath, string definitionPath,
+        string prefabPath, string modelName, float expectedHeight, string reportPath, string previewPath)
+    {
         AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-        var definition=JsonUtility.FromJson<Definition>(File.ReadAllText(Root+"/StorybookDefinition.json"));
-        var importer=(ModelImporter)AssetImporter.GetAtPath(ModelPath);
+        var definition=JsonUtility.FromJson<Definition>(File.ReadAllText(definitionPath));
+        var importer=(ModelImporter)AssetImporter.GetAtPath(modelPath);
         importer.isReadable=true;importer.importAnimation=false;importer.importCameras=false;importer.importLights=false;
         importer.importNormals=ModelImporterNormals.Import;importer.bakeAxisConversion=true;importer.SaveAndReimport();
         var shader=Shader.Find("Crew/Goat Worker Storybook");var inkShader=Shader.Find("Crew/Goat Worker Ink");
         if(shader==null || inkShader==null)throw new InvalidOperationException("Storybook shaders are missing.");
-        EnsureFolder(Root+"/Materials");EnsureFolder(Root+"/Meshes");EnsureFolder(Root+"/Prefabs");
+        EnsureFolder(outputRoot+"/Materials");EnsureFolder(outputRoot+"/Meshes");
+        EnsureFolder(Path.GetDirectoryName(prefabPath).Replace('\\','/'));
         var materials=new Dictionary<string,Material>();
         foreach(var pigment in definition.materials)
         {
-            var material=GetMaterial(pigment.name,shader);
+            var material=GetMaterial(outputRoot,pigment.name,shader);
             material.SetColor("_BaseColor",ColorFromHex(pigment.baseHex));
             material.SetColor("_ShadowColor",ColorFromHex(pigment.shadowHex));
             material.SetVector("_PaintLightDirection",new Vector4(-.55f,.85f,-.70f,0));
             material.SetFloat("_LitThreshold",.10f);EditorUtility.SetDirty(material);materials.Add(pigment.name,material);
         }
-        var ink=GetMaterial("Storybook_Ink",inkShader);
+        var ink=GetMaterial(outputRoot,"Storybook_Ink",inkShader);
         ink.SetColor("_InkColor",ColorFromHex("292B2B"));ink.SetFloat("_OutlineWidth",definition.parts.Max(p=>p.outlineWidth));
         EditorUtility.SetDirty(ink);
-        var source=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath));
+        var source=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
         source.transform.position=Vector3.zero;
-        var result=new GameObject("GoatFactoryWorker");
+        var result=new GameObject(modelName);
         var outlineSources=new List<Mesh>();
         try
         {
@@ -77,22 +86,22 @@ public static class GoatWorkerSetup
                     if(inkSource!=null)outlines.Add(new CombineInstance {mesh=inkSource,subMeshIndex=i,transform=renderer.transform.localToWorldMatrix});
                 }
             }
-            foreach(var group in groups)MakeMeshChild(result,group.Key,group.Value,materials[group.Key],true);
-            MakeMeshChild(result,"Contour",outlines,ink,false);
+            foreach(var group in groups)MakeMeshChild(outputRoot,result,group.Key,group.Value,materials[group.Key],true);
+            MakeMeshChild(outputRoot,result,"Contour",outlines,ink,false);
             var renderers=result.GetComponentsInChildren<Renderer>();var bounds=renderers[0].bounds;
             foreach(var renderer in renderers)bounds.Encapsulate(renderer.bounds);
-            if(Mathf.Abs(bounds.size.y-2.15f)>.02f)throw new InvalidOperationException("Unexpected model height: "+bounds.size.y);
-            PrefabUtility.SaveAsPrefabAsset(result,PrefabPath);AssetDatabase.SaveAssets();
-            CapturePreview(result,bounds);
+            if(Mathf.Abs(bounds.size.y-expectedHeight)>.02f)throw new InvalidOperationException("Unexpected "+modelName+" height: "+bounds.size.y);
+            PrefabUtility.SaveAsPrefabAsset(result,prefabPath);AssetDatabase.SaveAssets();
+            CapturePreview(result,bounds,previewPath,expectedHeight);
             foreach(var s in new[]{shader,inkShader})
             {
                 var errors=ShaderUtil.GetShaderMessages(s).Where(m=>m.severity.ToString()=="Error").ToArray();
                 if(errors.Length>0)throw new InvalidOperationException(s.name+": "+string.Join("; ",errors.Select(e=>e.message)));
             }
             long triangles=result.GetComponentsInChildren<MeshFilter>().Where(m=>m.name!="Contour").Sum(m=>(long)m.sharedMesh.triangles.Length/3);
-            string report="Goat worker imported and prefab created. Height="+bounds.size.y.ToString("F3")+
+            string report=modelName+" imported and prefab created. Height="+bounds.size.y.ToString("F3")+
                 " m; base triangles="+triangles+"; renderers="+renderers.Length+"; masked contour vertices="+maskedInkVertices+"; shader errors=0; rig=none (static pose).";
-            Directory.CreateDirectory("ArtSource");File.WriteAllText("ArtSource/StorybookUnityImport.txt",report);Debug.Log(report);
+            Directory.CreateDirectory(Path.GetDirectoryName(reportPath));File.WriteAllText(reportPath,report);Debug.Log(report);
         }
         finally
         {
@@ -101,10 +110,10 @@ public static class GoatWorkerSetup
         }
         AssetDatabase.SaveAssets();AssetDatabase.Refresh();
     }
-    private static void MakeMeshChild(GameObject root,string name,List<CombineInstance> instances,Material material,bool shadows)
+    private static void MakeMeshChild(string outputRoot,GameObject root,string name,List<CombineInstance> instances,Material material,bool shadows)
     {
         if(instances.Count==0)return;
-        string path=Root+"/Meshes/"+name+".asset";var stored=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        string path=outputRoot+"/Meshes/"+name+".asset";var stored=AssetDatabase.LoadAssetAtPath<Mesh>(path);
         bool fresh=stored==null;
         if(fresh)stored=new Mesh {name=name};
         else stored.Clear();
@@ -116,7 +125,7 @@ public static class GoatWorkerSetup
         var renderer=child.AddComponent<MeshRenderer>();renderer.sharedMaterial=material;
         renderer.shadowCastingMode=shadows?ShadowCastingMode.On:ShadowCastingMode.Off;renderer.receiveShadows=false;
     }
-    private static void CapturePreview(GameObject model,Bounds bounds)
+    private static void CapturePreview(GameObject model,Bounds bounds,string previewPath,float expectedHeight)
     {
         var all=model.GetComponentsInChildren<Transform>();var layers=all.Select(t=>t.gameObject.layer).ToArray();
         foreach(var t in all)t.gameObject.layer=30;
@@ -125,7 +134,7 @@ public static class GoatWorkerSetup
         var old=RenderTexture.active;
         try
         {
-            camera.orthographic=true;camera.orthographicSize=1.325f;
+            camera.orthographic=true;camera.orthographicSize=1.325f*expectedHeight/2.15f;
             camera.transform.position=bounds.center+new Vector3(3.35f,2.0f,-6.8f);camera.transform.LookAt(bounds.center);
             camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=ColorFromHex("E5DEC9");
             camera.cullingMask=1<<30;camera.allowHDR=false;camera.allowMSAA=false;
@@ -133,7 +142,8 @@ public static class GoatWorkerSetup
             camera.targetTexture=rt;rt.Create();
             RenderPipeline.SubmitRenderRequest(camera,new UniversalRenderPipeline.SingleCameraRequest {destination=rt});
             RenderTexture.active=rt;texture.ReadPixels(new Rect(0,0,960,1200),0,0);texture.Apply();
-            File.WriteAllBytes("ArtSource/GoatFactoryWorker_UnityPreview.png",texture.EncodeToPNG());
+            Directory.CreateDirectory(Path.GetDirectoryName(previewPath));
+            File.WriteAllBytes(previewPath,texture.EncodeToPNG());
         }
         finally
         {
@@ -142,9 +152,9 @@ public static class GoatWorkerSetup
             UnityEngine.Object.DestroyImmediate(texture);UnityEngine.Object.DestroyImmediate(rt);UnityEngine.Object.DestroyImmediate(go);
         }
     }
-    private static Material GetMaterial(string name,Shader shader)
+    private static Material GetMaterial(string outputRoot,string name,Shader shader)
     {
-        string path=Root+"/Materials/"+name+".mat";var material=AssetDatabase.LoadAssetAtPath<Material>(path);
+        string path=outputRoot+"/Materials/"+name+".mat";var material=AssetDatabase.LoadAssetAtPath<Material>(path);
         if(material==null){material=new Material(shader){name=name};AssetDatabase.CreateAsset(material,path);}
         material.shader=shader;return material;
     }

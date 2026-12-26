@@ -1,0 +1,1 @@
+Rifat_Badger imported and prefab created. Height=2,030 m; base triangles=199244; renderers=19; masked contour vertices=8431; shader errors=0; rig=none (static pose).

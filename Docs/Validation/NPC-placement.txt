@@ -1,0 +1,4 @@
+PASS: three named NPCs, correct rooms, original witness adapters, accessible and camera-pickable approaches. 32/32 route/access checks
+Şef Rıfat / Yemekhane ve mola / reachable and camera-pickable at (-27.40, 0.00, 8.80)
+Hemşire Nermin / Revir / reachable and camera-pickable at (14.50, 0.00, 20.50)
+Usta Ziya / Kazan dairesi / reachable and camera-pickable at (-2.70, 0.00, -20.20)

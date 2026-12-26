@@ -1,0 +1,26 @@
+{
+  "source_triangles": 68040,
+  "game_triangles": 50140,
+  "assemblies": [
+    {
+      "assembly": "Static",
+      "triangles": 40032,
+      "atlas": 2048,
+      "pivot_blender": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "assembly": "Flywheel",
+      "triangles": 10108,
+      "atlas": 1024,
+      "pivot_blender": [
+        -2.009999990463257,
+        0.11999999731779099,
+        3.5399999618530273
+      ]
+    }
+  ]
+}

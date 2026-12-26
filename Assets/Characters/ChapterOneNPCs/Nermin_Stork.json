@@ -1,0 +1,392 @@
+{
+  "height": 2.36,
+  "materials": [
+    {
+      "name": "Nermin_Ink",
+      "baseHex": "292B2B",
+      "shadowHex": "292B2B"
+    },
+    {
+      "name": "Nermin_Seam",
+      "baseHex": "514A42",
+      "shadowHex": "514A42"
+    },
+    {
+      "name": "Nermin_Ivory",
+      "baseHex": "E9DFC8",
+      "shadowHex": "BDAE99"
+    },
+    {
+      "name": "Nermin_Leather",
+      "baseHex": "776054",
+      "shadowHex": "53443D"
+    },
+    {
+      "name": "Nermin_Sole",
+      "baseHex": "41413B",
+      "shadowHex": "2D302F"
+    },
+    {
+      "name": "Nermin_Brass",
+      "baseHex": "BBA06A",
+      "shadowHex": "806C49"
+    },
+    {
+      "name": "Nermin_Steel",
+      "baseHex": "A6B2AB",
+      "shadowHex": "687D77"
+    },
+    {
+      "name": "Nermin_Paper",
+      "baseHex": "E5DEC9",
+      "shadowHex": "E5DEC9"
+    },
+    {
+      "name": "Nermin_GroundShadow",
+      "baseHex": "C6BEA9",
+      "shadowHex": "C6BEA9"
+    },
+    {
+      "name": "Nermin_EyeWhite",
+      "baseHex": "F1E8D0",
+      "shadowHex": "C3B7A0"
+    },
+    {
+      "name": "Nermin_Nose",
+      "baseHex": "504B43",
+      "shadowHex": "393630"
+    },
+    {
+      "name": "Nermin_Fur",
+      "baseHex": "E1DAC5",
+      "shadowHex": "ABA99C"
+    },
+    {
+      "name": "Nermin_DarkFeather",
+      "baseHex": "637678",
+      "shadowHex": "435557"
+    },
+    {
+      "name": "Nermin_Iris",
+      "baseHex": "A48952",
+      "shadowHex": "756238"
+    },
+    {
+      "name": "Nermin_Beak",
+      "baseHex": "C28D61",
+      "shadowHex": "926448"
+    },
+    {
+      "name": "Nermin_BeakDark",
+      "baseHex": "A66B4E",
+      "shadowHex": "794B3A"
+    },
+    {
+      "name": "Nermin_Coat",
+      "baseHex": "D7D8C6",
+      "shadowHex": "A2B0A3"
+    },
+    {
+      "name": "Nermin_CoatEdge",
+      "baseHex": "B6C7BB",
+      "shadowHex": "82998F"
+    },
+    {
+      "name": "Nermin_Teal",
+      "baseHex": "759B92",
+      "shadowHex": "526F69"
+    },
+    {
+      "name": "Nermin_Trouser",
+      "baseHex": "647B7E",
+      "shadowHex": "465C61"
+    },
+    {
+      "name": "Nermin_Red",
+      "baseHex": "9F5A50",
+      "shadowHex": "743F38"
+    }
+  ],
+  "parts": [
+    {
+      "name": "Nermin_Continuous_trousers",
+      "outlineWidth": 0.0027166937832976477
+    },
+    {
+      "name": "Nermin_Rolled_trouser_hem_1",
+      "outlineWidth": 0.0017872985416431892
+    },
+    {
+      "name": "Nermin_Continuous_work_shoe_1",
+      "outlineWidth": 0.002859677666629103
+    },
+    {
+      "name": "Nermin_Toe_cap_seam_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Boot_lace_10",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Boot_lace_11",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Rolled_trouser_hem_1.001",
+      "outlineWidth": 0.0017872985416431892
+    },
+    {
+      "name": "Nermin_Continuous_work_shoe_1.001",
+      "outlineWidth": 0.002859677666629103
+    },
+    {
+      "name": "Nermin_Toe_cap_seam_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Boot_lace_10.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Boot_lace_11.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Knee_crease_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Knee_crease_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Continuous_garment_and_sleeves",
+      "outlineWidth": 0.002859677666629103
+    },
+    {
+      "name": "Nermin_Cuff_1",
+      "outlineWidth": 0.0018587904833089165
+    },
+    {
+      "name": "Nermin_Continuous_hand_and_wrist_1",
+      "outlineWidth": 0.0021447582499718267
+    },
+    {
+      "name": "Nermin_Finger_crease_1_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Finger_crease_11",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Cuff_1.001",
+      "outlineWidth": 0.0018587904833089165
+    },
+    {
+      "name": "Nermin_Continuous_hand_and_wrist_1.001",
+      "outlineWidth": 0.0021447582499718267
+    },
+    {
+      "name": "Nermin_Finger_crease_1_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Finger_crease_11.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Teal_uniform_chest",
+      "outlineWidth": 0.0018587904833089165
+    },
+    {
+      "name": "Nermin_Coat_lapel_1",
+      "outlineWidth": 0.0018587904833089165
+    },
+    {
+      "name": "Nermin_Square_coat_pocket_1",
+      "outlineWidth": 0.0018587904833089165
+    },
+    {
+      "name": "Nermin_Pocket_top_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Coat_side_dart_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Coat_lapel_1.001",
+      "outlineWidth": 0.0018587904833089165
+    },
+    {
+      "name": "Nermin_Square_coat_pocket_1.001",
+      "outlineWidth": 0.0018587904833089165
+    },
+    {
+      "name": "Nermin_Pocket_top_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Coat_side_dart_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Coat_split",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Coat_button",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Coat_button_001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Coat_button_002",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Coat_button_003",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Enamel_identification_badge",
+      "outlineWidth": 0.0045039923249408365
+    },
+    {
+      "name": "Nermin_Badge_lettering",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Badge_lettering_001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Medical_emblem_plate",
+      "outlineWidth": 0.0045039923249408365
+    },
+    {
+      "name": "Nermin_Cross_vertical",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Cross_horizontal",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Continuous_stork_head_crest_neck_and_bill",
+      "outlineWidth": 0.0027166937832976477
+    },
+    {
+      "name": "Nermin_Tailored_collar_1",
+      "outlineWidth": 0.0018587904833089165
+    },
+    {
+      "name": "Nermin_Tailored_collar_1.001",
+      "outlineWidth": 0.0018587904833089165
+    },
+    {
+      "name": "Nermin_Inset_eye_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Small_eye_glint_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Upper_eyelid_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Lower_eyelid_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Expressive_eyebrow_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Fitted_spectacle_frame_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Fitted_spectacle_temple_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Inset_eye_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Small_eye_glint_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Upper_eyelid_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Lower_eyelid_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Expressive_eyebrow_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Fitted_spectacle_frame_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Fitted_spectacle_temple_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Fitted_spectacles_bridge",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Fitted_bill_crease_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Bill_nostril_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Fitted_bill_crease_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Bill_nostril_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Nermin_Dark_tail_feather_0",
+      "outlineWidth": 0.0045039923249408365
+    },
+    {
+      "name": "Nermin_Dark_tail_feather_1",
+      "outlineWidth": 0.0045039923249408365
+    },
+    {
+      "name": "Nermin_Dark_tail_feather_2",
+      "outlineWidth": 0.0045039923249408365
+    },
+    {
+      "name": "Nermin_Medical_clipboard",
+      "outlineWidth": 0.0045039923249408365
+    },
+    {
+      "name": "Nermin_Clipped_patient_form",
+      "outlineWidth": 0.0045039923249408365
+    },
+    {
+      "name": "Nermin_Metal_clipboard_clip",
+      "outlineWidth": 0.0045039923249408365
+    }
+  ]
+}

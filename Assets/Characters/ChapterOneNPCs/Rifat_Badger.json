@@ -1,0 +1,356 @@
+{
+  "height": 2.03,
+  "materials": [
+    {
+      "name": "Rifat_Ink",
+      "baseHex": "292B2B",
+      "shadowHex": "292B2B"
+    },
+    {
+      "name": "Rifat_Seam",
+      "baseHex": "514A42",
+      "shadowHex": "514A42"
+    },
+    {
+      "name": "Rifat_Ivory",
+      "baseHex": "E9DFC8",
+      "shadowHex": "BDAE99"
+    },
+    {
+      "name": "Rifat_Leather",
+      "baseHex": "776054",
+      "shadowHex": "53443D"
+    },
+    {
+      "name": "Rifat_Sole",
+      "baseHex": "41413B",
+      "shadowHex": "2D302F"
+    },
+    {
+      "name": "Rifat_Brass",
+      "baseHex": "BBA06A",
+      "shadowHex": "806C49"
+    },
+    {
+      "name": "Rifat_Steel",
+      "baseHex": "A6B2AB",
+      "shadowHex": "687D77"
+    },
+    {
+      "name": "Rifat_Paper",
+      "baseHex": "E5DEC9",
+      "shadowHex": "E5DEC9"
+    },
+    {
+      "name": "Rifat_GroundShadow",
+      "baseHex": "C6BEA9",
+      "shadowHex": "C6BEA9"
+    },
+    {
+      "name": "Rifat_EyeWhite",
+      "baseHex": "F1E8D0",
+      "shadowHex": "C3B7A0"
+    },
+    {
+      "name": "Rifat_Nose",
+      "baseHex": "504B43",
+      "shadowHex": "393630"
+    },
+    {
+      "name": "Rifat_Fur",
+      "baseHex": "C9C5B6",
+      "shadowHex": "96958B"
+    },
+    {
+      "name": "Rifat_Mask",
+      "baseHex": "535553",
+      "shadowHex": "353C3B"
+    },
+    {
+      "name": "Rifat_Ear",
+      "baseHex": "9D8178",
+      "shadowHex": "72615B"
+    },
+    {
+      "name": "Rifat_Iris",
+      "baseHex": "A68A55",
+      "shadowHex": "73603E"
+    },
+    {
+      "name": "Rifat_Coat",
+      "baseHex": "8C5553",
+      "shadowHex": "634342"
+    },
+    {
+      "name": "Rifat_CoatEdge",
+      "baseHex": "714342",
+      "shadowHex": "523739"
+    },
+    {
+      "name": "Rifat_Shirt",
+      "baseHex": "D8D2BC",
+      "shadowHex": "A7AA9D"
+    },
+    {
+      "name": "Rifat_Tie",
+      "baseHex": "AA895B",
+      "shadowHex": "7A6341"
+    },
+    {
+      "name": "Rifat_Trouser",
+      "baseHex": "697579",
+      "shadowHex": "49595F"
+    },
+    {
+      "name": "Rifat_Cuff",
+      "baseHex": "BDABA0",
+      "shadowHex": "887B70"
+    }
+  ],
+  "parts": [
+    {
+      "name": "Rifat_Continuous_trousers",
+      "outlineWidth": 0.002771014222075586
+    },
+    {
+      "name": "Rifat_Rolled_trouser_hem_1",
+      "outlineWidth": 0.0018230356724181487
+    },
+    {
+      "name": "Rifat_Continuous_work_shoe_1",
+      "outlineWidth": 0.0029168570758690377
+    },
+    {
+      "name": "Rifat_Toe_cap_seam_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Boot_lace_10",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Boot_lace_11",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Rolled_trouser_hem_1.001",
+      "outlineWidth": 0.0018230356724181487
+    },
+    {
+      "name": "Rifat_Continuous_work_shoe_1.001",
+      "outlineWidth": 0.0029168570758690377
+    },
+    {
+      "name": "Rifat_Toe_cap_seam_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Boot_lace_10.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Boot_lace_11.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Knee_crease_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Knee_crease_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Continuous_garment_and_sleeves",
+      "outlineWidth": 0.0029168570758690377
+    },
+    {
+      "name": "Rifat_Cuff_1",
+      "outlineWidth": 0.0018959570993148744
+    },
+    {
+      "name": "Rifat_Continuous_hand_and_wrist_1",
+      "outlineWidth": 0.002187642806901778
+    },
+    {
+      "name": "Rifat_Finger_crease_1_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Finger_crease_11",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Cuff_1.001",
+      "outlineWidth": 0.0018959570993148744
+    },
+    {
+      "name": "Rifat_Continuous_hand_and_wrist_1.001",
+      "outlineWidth": 0.002187642806901778
+    },
+    {
+      "name": "Rifat_Finger_crease_1_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Finger_crease_11.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Visible_cream_shirt",
+      "outlineWidth": 0.0018959570993148744
+    },
+    {
+      "name": "Rifat_Tie_blade",
+      "outlineWidth": 0.0018959570993148744
+    },
+    {
+      "name": "Rifat_Tie_knot",
+      "outlineWidth": 0.0045940498944937345
+    },
+    {
+      "name": "Rifat_Notched_jacket_lapel_1",
+      "outlineWidth": 0.0018959570993148744
+    },
+    {
+      "name": "Rifat_Jacket_hip_pocket_1",
+      "outlineWidth": 0.0018959570993148744
+    },
+    {
+      "name": "Rifat_Coat_tailoring_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Notched_jacket_lapel_1.001",
+      "outlineWidth": 0.0018959570993148744
+    },
+    {
+      "name": "Rifat_Jacket_hip_pocket_1.001",
+      "outlineWidth": 0.0018959570993148744
+    },
+    {
+      "name": "Rifat_Coat_tailoring_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Supervisor_brass_button",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Supervisor_brass_button_001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Supervisor_brass_button_002",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Enamel_identification_badge",
+      "outlineWidth": 0.0045940498944937345
+    },
+    {
+      "name": "Rifat_Badge_lettering",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Badge_lettering_001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Quota_ledger",
+      "outlineWidth": 0.0045940498944937345
+    },
+    {
+      "name": "Rifat_Ledger_pages",
+      "outlineWidth": 0.0045940498944937345
+    },
+    {
+      "name": "Rifat_Ledger_clip",
+      "outlineWidth": 0.0045940498944937345
+    },
+    {
+      "name": "Rifat_Continuous_badger_head_ears_neck_and_nose",
+      "outlineWidth": 0.0030626999296624897
+    },
+    {
+      "name": "Rifat_Tailored_collar_1",
+      "outlineWidth": 0.0018959570993148744
+    },
+    {
+      "name": "Rifat_Tailored_collar_1.001",
+      "outlineWidth": 0.0018959570993148744
+    },
+    {
+      "name": "Rifat_Folded_ear_inset_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Inset_eye_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Small_eye_glint_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Upper_eyelid_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Lower_eyelid_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Expressive_eyebrow_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Folded_ear_inset_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Inset_eye_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Small_eye_glint_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Upper_eyelid_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Lower_eyelid_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Expressive_eyebrow_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Nostril_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Nostril_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Pinched_mouth",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Cheek_crease_1",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Cheek_crease_1.001",
+      "outlineWidth": 0.0
+    },
+    {
+      "name": "Rifat_Badger_short_tail",
+      "outlineWidth": 0.0045940498944937345
+    }
+  ]
+}

@@ -9,10 +9,13 @@
 *.prefab text eol=lf whitespace=-blank-at-eol
 *.prefab merge=unityyamlmerge
 *.mat text eol=lf whitespace=-blank-at-eol
+*.asset whitespace=-blank-at-eol
 *.shader text eol=lf
 *.inputactions text eol=lf
 *.json text eol=lf
 *.txt text eol=lf
+*.md text eol=lf
+*.py text eol=lf
 
 # Preserve imported art and other binary assets byte-for-byte.
 *.png binary
@@ -23,3 +26,6 @@
 *.wav binary
 *.mp3 binary
 *.mp4 binary
+*.blend binary
+*.glb binary
+*.pdf binary

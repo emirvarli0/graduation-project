@@ -120,6 +120,8 @@ public sealed class FactoryGame : MonoBehaviour
 
     private static float HorizontalDistance(Vector3 a, Vector3 b)
     {
+        // A matching X/Z position on another storey must not allow a pickup or repair through the floor.
+        if (Mathf.Abs(a.y - b.y) > 2.5f) return float.PositiveInfinity;
         a.y = b.y = 0f;
         return Vector3.Distance(a,b);
     }

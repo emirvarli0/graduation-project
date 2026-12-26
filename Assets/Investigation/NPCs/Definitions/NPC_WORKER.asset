@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ad3f1a6244264542a9797af1e03f628, type: 3}
+  m_Name: NPC_WORKER
+  m_EditorClassIdentifier: Assembly-CSharp::InvestigationNpcDefinition
+  npcId: NPC_WORKER
+  displayName: "Vardiya i\u015F\xE7isi"
+  storyRole: "Vardiya i\u015F\xE7isi. Hik\xE2yedeki ayr\u0131nt\u0131l\u0131 rol\xFC
+    ve diyalog zinciri bu sabit kimli\u011Fe ba\u011Flan\u0131r."
+  placeholderColor: {r: 1, g: 0.59607846, b: 0.18039216, a: 1}
+  modelPrefab: {fileID: 0}
+  modelLocalPosition: {x: 0, y: 0, z: 0}
+  modelLocalEulerAngles: {x: 0, y: 0, z: 0}
+  modelLocalScale: {x: 1, y: 1, z: 1}

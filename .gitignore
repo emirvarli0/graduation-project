@@ -24,3 +24,21 @@
 # OS/editor noise
 .DS_Store
 Thumbs.db
+
+# Local authoring and crash-recovery output
+/tmp/
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+__pycache__/
+*.py[cod]
+*.blend[0-9]
+*.blend[0-9].meta
+*.log
+
+# Standalone personal photo-modeling study; not referenced by the game.
+/ArtSource/PhotoCharacter/
+/ArtSource/CreatePhotoLowPoly.py
+/ArtSource/RefinePhotoCharacterFace.py
+/ArtSource/ValidatePhotoCharacter.py
+/Assets/Characters/PhotoCharacter/
+/Assets/Characters/PhotoCharacter.meta

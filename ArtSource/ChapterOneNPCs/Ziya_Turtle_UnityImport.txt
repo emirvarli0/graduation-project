@@ -1,0 +1,1 @@
+Ziya_Turtle imported and prefab created. Height=1,740 m; base triangles=175888; renderers=21; masked contour vertices=0; shader errors=0; rig=none (static pose).

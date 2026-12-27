@@ -76,11 +76,11 @@ public sealed class ClickDestinationIndicator : MonoBehaviour
 
     private void CreateVisuals()
     {
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (shader == null) shader = Shader.Find("Sprites/Default");
-        if (shader == null) return;
+        // Loaded from Resources so that player builds keep the transparent shader variant.
+        Material template = Resources.Load<Material>("RuntimeMaterials/TransparentUnlit");
+        if (template == null) return;
 
-        runtimeMaterial = new Material(shader) { name = "Click destination reticle (runtime)" };
+        runtimeMaterial = new Material(template) { name = "Click destination reticle (runtime)" };
         ConfigureTransparentMaterial(runtimeMaterial);
 
         visualRoot = new GameObject("Click Destination Reticle");

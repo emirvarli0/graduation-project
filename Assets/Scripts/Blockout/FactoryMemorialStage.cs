@@ -133,7 +133,8 @@ public sealed class FactoryMemorialStage : MonoBehaviour
         MakeLight("Overcast blue key",new Vector3(1.55f,5.5f,-.45f),new Vector3(1.8f,.75f,.7f),new Color(.76f,.87f,1f),16f,8.5f,63f,true);
         MakeLight("Warm cemetery rim",new Vector3(5.3f,3.5f,3.3f),new Vector3(1.8f,1.0f,.8f),new Color(1f,.80f,.63f),8f,8f,65f,false);
         MakeLight("Soft face fill",new Vector3(5.4f,2.7f,-4.3f),new Vector3(1.8f,1.2f,.6f),new Color(.74f,.84f,.91f),2.1f,9f,76f,false);
-        var rainMaterial=new Material(Shader.Find("Universal Render Pipeline/Unlit"));owned.Add(rainMaterial);
+        // Materials in Resources keep these shader variants in player builds; Shader.Find alone does not.
+        var rainMaterial=new Material(Resources.Load<Material>("RuntimeMaterials/TransparentUnlit"));owned.Add(rainMaterial);
         rainMaterial.SetColor("_BaseColor",new Color(.61f,.75f,.80f,.56f));
         rainMaterial.SetFloat("_Surface",1);rainMaterial.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);rainMaterial.SetInt("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);rainMaterial.SetInt("_ZWrite",0);rainMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");rainMaterial.renderQueue=(int)RenderQueue.Transparent;
         for(int i=0;i<162;i++)
@@ -198,7 +199,7 @@ public sealed class FactoryMemorialStage : MonoBehaviour
             color=Color.Lerp(color,new Color(.776f,.725f,.612f),.34f);
         if(source.name.Contains("Fur")||source.name.Contains("Muzzle")||source.name.Contains("Beard"))
             color=Color.Lerp(color,new Color(.62f,.57f,.47f),.10f);
-        var material=new Material(Shader.Find("Universal Render Pipeline/Lit")){name=source.name+" / shaded memorial"};
+        var material=new Material(Resources.Load<Material>("RuntimeMaterials/MattLit")){name=source.name+" / shaded memorial"};
         material.color=color;material.SetFloat("_Metallic",0);material.SetFloat("_Smoothness",.09f);
         material.SetFloat("_SpecularHighlights",0);material.SetFloat("_EnvironmentReflections",0);
         material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");material.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");

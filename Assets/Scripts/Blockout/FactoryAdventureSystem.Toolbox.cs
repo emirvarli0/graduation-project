@@ -32,7 +32,7 @@ public sealed partial class FactoryAdventureSystem
         float t = Mathf.SmoothStep(0f, 1f, toolboxMotion);
         bool narrow = Screen.width < 620;
         float available = Mathf.Max(140, Screen.width - (narrow ? 36 : 190));
-        float openWidth = Mathf.Min(available, Mathf.Max(236, 112 + inventory.Count * ToolboxCell));
+        float openWidth = Mathf.Min(available, Mathf.Max(236, 116 + inventory.Count * ToolboxCell));
         float width = Mathf.Lerp(148, openWidth, t);
         float height = Mathf.Lerp(50, 84, t);
         float bottom = narrow ? Mathf.Lerp(14, 60, t) : 15f;

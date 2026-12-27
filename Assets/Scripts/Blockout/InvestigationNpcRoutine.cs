@@ -252,6 +252,7 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
         {
             int index = (first + attempt) % points.Length;
             WorkPoint candidate = points[index];
+            if (LeavePanelToPlayer(candidate)) continue;
             if (PlanarDistance(transform.position, candidate.position) < .35f)
             {
                 station = candidate;
@@ -276,6 +277,14 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
             pointIndex = -1;
         }
         StartWork();
+    }
+
+    // The valve panel is a puzzle the player solves: Ziya keeps to the boiler until the steam is on,
+    // and afterwards still never walks up behind a player who is standing at it.
+    private bool LeavePanelToPlayer(WorkPoint point)
+    {
+        return point.activity == Activity.PanelCheck &&
+            (!level.HasEvidence("showers-steam") || PlanarDistance(level.player.transform.position, point.position) < 4f);
     }
 
     private void StartWork()

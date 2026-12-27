@@ -113,6 +113,9 @@ internal static class InvestigationChapterOnePuzzleBindings
     internal static bool TryUse(InvestigationSpot spot,string item,FactoryInvestigationLevel level,FactoryAdventureSystem inventory)
     {
         var access=spot.GetComponent<InvestigationChapterAccess>();if(access!=null&&item=="Onarılmış erişim kartı"){inventory.ClearSelection();access.Read(level,inventory);return true;}
+        // The stair gate takes the same card as the two door readers.
+        if(spot.maintenanceAction==FactoryMaintenanceInvestigation.Action.TechnicalGate&&item=="Onarılmış erişim kartı")
+        {var reader=level.GetComponentInChildren<InvestigationChapterAccess>();if(reader!=null){inventory.ClearSelection();reader.Read(level,inventory);return true;}}
         var supervisor=spot.GetComponent<InvestigationSupervisorDistraction>();if(supervisor!=null&&item=="Sayaç logu"){inventory.ClearSelection();supervisor.Open(level,inventory);return true;}
         var puzzle=spot.GetComponent<InvestigationPuzzlePanel>();
         bool valid=puzzle is InvestigationLathePuzzle&&item=="Kırık servis anahtarı"||puzzle is InvestigationLockerPuzzle&&item=="Servis anahtarı"||puzzle is InvestigationMedicalPuzzle&&item=="İmzalı Form 42-B"||puzzle is InvestigationSolderPuzzle&&item=="Kırık erişim kartı";

@@ -49,6 +49,7 @@ internal static class InvestigationChapterOneObjectives
         new Task("true-medical-note", "Muayene raporunu çürüt", "Revirde üç ifadeyi fiziksel kanıtlarla eşleştir.", "form-stamped", "black-glove", "machine-log"),
         new Task("deduction-complete", "Çıkarım panosunu tamamla", "Defterde açılan Çıkarım Panosu sekmesinde cinayeti çöz.", "clue-1", "clue-2", "clue-3"),
         new Task("card-repaired", "Erişim kartını lehimle", "Bakım tezgâhında üç bakır devreyi kesiştirmeden onar.", "deduction-complete", "broken-access-card"),
-        new Task("chapter-one-complete", "Üst kat geçişini aç", "Arşiv veya laboratuvar kapısındaki kart okuyucusunu kullan.", "card-repaired")
+        new Task("chapter-one-complete", "Üst kat geçişini aç", "Arşiv veya laboratuvar kapısındaki kart okuyucusunu kullan.", "card-repaired"),
+        new Task("upper-floor-reached", "Merdivenden üst kata çık", "Üretim holünün güneydoğusundaki merdiven artık açık. Yukarı çık.", "chapter-one-complete")
     };
 }

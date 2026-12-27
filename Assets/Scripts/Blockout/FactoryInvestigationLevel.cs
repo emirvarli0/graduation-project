@@ -1006,7 +1006,7 @@ public sealed partial class FactoryInvestigationLevel : MonoBehaviour
         IndustrialUiArt.Label(new Rect(rect.x + 18, rect.y + 10, 500, 45), "FABRİKA  /  KAT PLANI", heading);
         bool rework = maintenanceInvestigation != null;
         for (int floor = -1; floor <= 1; floor++)
-            if ((!openHallLayout || floor == 0 || (rework && floor == 1 && maintenanceInvestigation.WorkCompleted)) && GUI.Button(new Rect(rect.x + 24 + (openHallLayout ? floor : floor + 1) * 145, rect.y + 65, 135, 36), FloorName(floor), button)) mapFloor = floor;
+            if ((!openHallLayout || floor == 0 || (rework && floor == 1 && maintenanceInvestigation.AccessOpen)) && GUI.Button(new Rect(rect.x + 24 + (openHallLayout ? floor : floor + 1) * 145, rect.y + 65, 135, 36), FloorName(floor), button)) mapFloor = floor;
         Rect plan = new Rect(rect.x + 42, rect.y + 130, rect.width - 84, rect.height - 218);
         Rect bounds = rework ? authoredMapBounds : new Rect(-24, -16, 48, 32);
         float scale = rework ? Mathf.Min(plan.width / (bounds.width + 4), plan.height / (bounds.height + 4)) : openHallLayout ? Mathf.Min(plan.width / 52f, plan.height / 36f) : Mathf.Min(plan.width / 88f, plan.height / 46f);
@@ -1042,7 +1042,7 @@ public sealed partial class FactoryInvestigationLevel : MonoBehaviour
             GUI.color = old;
         }
         string mapHint = openHallLayout ? "Sarı işaret: sen   •   Üst kata erişim kilitli." : "Sarı işaret: sen   •   A / B: katları bağlayan merdivenler";
-        if (rework && maintenanceInvestigation.WorkCompleted) mapHint = "Sarı işaret: sen   •   Teknik kat erişimi açık.";
+        if (rework && maintenanceInvestigation.AccessOpen) mapHint = "Sarı işaret: sen   •   Teknik kat erişimi açık.";
         IndustrialUiArt.Label(new Rect(rect.x + 24, rect.yMax - 78, rect.width - 210, 56), mapHint + "\nİncelediğin kayıtları defterden tekrar okuyabilirsin.", small);
         if (GUI.Button(new Rect(rect.xMax - 150, rect.yMax - 53, 125, 34), "Kapat", button)) mapOpen = false;
     }

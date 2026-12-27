@@ -70,7 +70,8 @@ public sealed partial class FactoryInvestigationLevel
             case "true-medical-note": return "Nermin'e mühürlü formu göster. Rapordaki ifadeleri elindeki delillerle eşleştir.";
             case "deduction-complete": return "Defteri aç. Çıkarım Panosu sekmesinde beş kanıtı üç soruya bağla.";
             case "card-repaired": return "İlk notu aldığın bakım tezgâhına dön. Kırık kartın üç devresini lehimle.";
-            case "chapter-one-complete": return "Onarılmış kartla arşiv veya laboratuvar kapısındaki okuyucuya tıkla.";
+            case "chapter-one-complete": return "Onarılmış kartı çantadan seç. Arşiv veya laboratuvar kapısındaki okuyucuya ya da üst kat merdivenine tıkla.";
+            case "upper-floor-reached": return "Üretim holündeki merdiven kapısına tıkla ve üst kata çık.";
             default: return task.Guidance;
         }
     }

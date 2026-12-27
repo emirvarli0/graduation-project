@@ -25,6 +25,7 @@ public sealed partial class FactoryInvestigationLevel
         foreach (var spot in GetComponentsInChildren<InvestigationSpot>(true))
         {
             AddBlueprintGoal(spot.evidenceId, spot);
+            if (spot.maintenanceAction == FactoryMaintenanceInvestigation.Action.TechnicalGate) AddBlueprintGoal("upper-floor-reached", spot);
             var itemUse = spot.GetComponent<InvestigationItemUse>();
             if (itemUse != null) AddBlueprintGoal(itemUse.evidenceId, spot);
             if (spot.GetComponent<InvestigationGearPuzzle>() != null) AddBlueprintGoal("shift-printout", spot);
@@ -168,7 +169,7 @@ public sealed partial class FactoryInvestigationLevel
             IndustrialUiArt.Label(ground, "ZEMİN", blueprintChip);
             if (GUI.Button(ground, GUIContent.none, GUIStyle.none)) mapFloor = 0;
 
-            bool unlocked = currentFloor == 1 || maintenanceInvestigation != null && maintenanceInvestigation.WorkCompleted;
+            bool unlocked = currentFloor == 1 || maintenanceInvestigation != null && maintenanceInvestigation.AccessOpen;
             InvestigationHudSkin.Slot(upper, mapFloor == 1, unlocked && upper.Contains(Event.current.mousePosition));
             IndustrialUiArt.Label(upper, unlocked ? "TEKNİK KAT" : "TEKNİK · KİLİTLİ", blueprintChip);
             if (unlocked && GUI.Button(upper, GUIContent.none, GUIStyle.none)) mapFloor = 1;
@@ -237,7 +238,7 @@ public sealed partial class FactoryInvestigationLevel
             BlueprintRoom(box, isCurrent, isHover, discovered);
             DrawRoomName(box, room, discovered, expanded, isCurrent);
             if (isHover) hovered = discovered ? room.displayName : "?";
-            if ((room.roomId == "R14" && maintenanceInvestigation != null && !maintenanceInvestigation.WorkCompleted) ||
+            if ((room.roomId == "R14" && maintenanceInvestigation != null && !maintenanceInvestigation.AccessOpen) ||
                 ((room.roomId == "R07" || room.roomId == "R09") && !HasEvidence("chapter-one-complete")))
                 DrawBlueprintLock(new Vector2(box.xMax - 8, box.yMin + 9));
         }

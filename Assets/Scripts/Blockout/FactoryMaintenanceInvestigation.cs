@@ -28,6 +28,8 @@ public sealed class FactoryMaintenanceInvestigation : MonoBehaviour
     public bool ApprovalConfirmed { get; private set; }
     public bool WorkCompleted { get; private set; }
     public bool Arrived { get; private set; }
+    /// <summary>The stair to the upper floor. The repaired access card or the closed work order opens it.</summary>
+    public bool AccessOpen { get; private set; }
     public bool PanelOpen => page != Page.None;
     public bool HasOrder => level.HasEvidence("work-order");
     public string Objective => Arrived ? "Teknik denetim B-17: değişiklik emrinin sahibini bul." : WorkCompleted ? "Onay kaydınla teknik kata çık." : ApprovalConfirmed ? "P-03'e dön; güvenli bakım işlemini tamamla." : StationConfirmed ? "Arşivde sonradan değiştirilen kaydı ve onayı eşleştir." : level.HasEvidence("physical-serial") && level.HasEvidence("incident-form") ? "Kontrol odasında seri numarasını istasyonla eşleştir." : HasOrder ? "Şeritli olay yerine gir; seri numarası ve olay formunu incele." : "Bakım atölyesine git, vardiya iş emrini al.";
@@ -72,11 +74,14 @@ public sealed class FactoryMaintenanceInvestigation : MonoBehaviour
             case Action.WrongStation:
                 Observe(spot.title, spot.description + " Bu istasyonda bakım yapmam için doğrulanmış iş emri yok."); break;
             case Action.TechnicalGate:
-                if (!WorkCompleted) Observe("Teknik kat / erişim kapalı", "Vardiya iş emri kapatılınca geçiş yetkisi açılacak.");
+                if (!AccessOpen) Observe("Teknik kat / erişim kapalı", level.UsesChapterOneNotebook
+                    ? "Merdiven kilitli. Üst kat erişim kartı olmadan geçemem." : "Vardiya iş emri kapatılınca geçiş yetkisi açılacak.");
                 else if (!level.player.WalkTo(upperDestination.position)) Observe("Teknik kat", "Geçişte açık bir yol bulunamadı.");
                 break;
             case Action.TechnicalArrival:
-                if (WorkCompleted) ShowArrival(); break;
+                if (AccessOpen && Arrived && level.UsesChapterOneNotebook) Observe(spot.title, ArrivalText);
+                else if (AccessOpen) ShowArrival();
+                break;
             case Action.Worker:
                 var identity = spot.GetComponent<InvestigationNpcIdentity>();
                 if (level.UsesChapterOneNotebook && identity != null && identity.StableId == "NPC_MEDIC" && !HasOrder)
@@ -133,25 +138,36 @@ public sealed class FactoryMaintenanceInvestigation : MonoBehaviour
         if (statusLamp != null) statusLamp.sharedMaterial = runningMaterial;
         if (runningLight != null) runningLight.enabled = true;
         if (lineStatus != null) { lineStatus.text = "P-03 / TEST HAZIR"; lineStatus.color = new Color(.45f, 1f, .65f); }
-        if (gateLeaf != null) gateLeaf.SetActive(false);
-        if (gateLink != null) gateLink.activated = true;
-        if (gateStatus != null) { gateStatus.text = "TEKNİK KAT / AÇIK"; gateStatus.color = new Color(.45f, 1f, .65f); }
+        OpenAccess();
         inventory.AddInvestigationDocument("Teknik kat yetkisi");
         level.RecordEvidence("order-closed", "İş emri kapandı", "P-03'te sıkışma giderildi, muhafaza ve emniyet kontrolü yapıldı, hat kontrollü test durumuna alındı. Teknik kata vardiya erişimi açıldı.");
         Observe("Vardiya tamamlandı", "Sıkışmayı giderdim. Koruyucu düzenek kontrol edildi; hat test için hazır. İş emri kapandı.\n\nTeknik kat açık. B-17 onayının sahibini bulmak için oraya çıkmalıyım."); return true;
     }
 
+    public void OpenAccess()
+    {
+        AccessOpen = true;
+        if (gateLeaf != null) gateLeaf.SetActive(false);
+        if (gateLink != null) gateLink.activated = true;
+        if (gateStatus != null) { gateStatus.text = "TEKNİK KAT / AÇIK"; gateStatus.color = new Color(.45f, 1f, .65f); }
+    }
+
+    private const string ArrivalText = "Üst kattayım. Nermin'i susturan emir buradan inmişti.\n\nOrhan'ın kayıp 380 kasasının izi de burada sürüyor olmalı. Bundan sonrası Bölüm 2: Kayıtların Ardındaki Üretim.";
+
     private void Update()
     {
         if (InvestigationInput.EscapePressed) CloseChoice();
         if (WorkCompleted && runningRoller != null) runningRoller.Rotate(runningAxis.sqrMagnitude > .01f ? runningAxis.normalized : Vector3.up, 65 * Time.deltaTime, Space.Self);
-        if (WorkCompleted && !Arrived && upperDestination != null && Vector3.Distance(level.player.transform.position, upperDestination.position) < 1.4f) ShowArrival();
+        if (AccessOpen && !Arrived && upperDestination != null && Vector3.Distance(level.player.transform.position, upperDestination.position) < 1.4f) ShowArrival();
     }
 
     private void ShowArrival()
     {
         if (Arrived) return;
-        Arrived = true; inventory.ClosePanels(); level.player.Stop(); page = Page.Complete;
+        Arrived = true; inventory.ClosePanels(); level.player.Stop();
+        if (!level.UsesChapterOneNotebook) { page = Page.Complete; return; }
+        level.RecordEvidence("upper-floor-reached", "Üst kata çıkıldı", "Onarılan kart merdiveni açtı. Ölüm raporunu değiştirten emrin geldiği kattayım.");
+        Observe("Üst kat", ArrivalText);
     }
 
     private void Styles()

@@ -6,7 +6,7 @@ public sealed class InvestigationNpcRig
 {
     public enum Activity { None, GuardLedger, Records, PatientCheck, BoilerCheck, PanelCheck, TeaBreak, Reach, ToolUse, ReadNote }
     private enum Joint { Pelvis, Chest, Neck, Head, LeftArm, LeftElbow, LeftHand, RightArm, RightElbow, RightHand,
-        LeftHip, LeftKnee, LeftFoot, RightHip, RightKnee, RightFoot, CoatLeft, CoatRight }
+        LeftHip, LeftKnee, LeftFoot, RightHip, RightKnee, RightFoot, Tail, Held, CoatLeft, CoatRight }
 
     private struct Anatomy
     {
@@ -46,7 +46,7 @@ public sealed class InvestigationNpcRig
 
     public InvestigationNpcRig(Transform character, string stableRole, bool workProps = false, bool memorial = false)
     {
-        role = stableRole;memorialPose=memorial;bones=new Transform[memorial?18:16];
+        role = stableRole;memorialPose=memorial;bones=new Transform[memorial?20:18];
         model = character;
         if (model == null) return;
         anatomy = Profile(role);
@@ -97,6 +97,7 @@ public sealed class InvestigationNpcRig
         var chest = Bone(Joint.Chest, pelvis, new Vector3(0, anatomy.hip + (anatomy.shoulder.y - anatomy.hip) * .58f, 0));
         var neck = Bone(Joint.Neck, chest, new Vector3(0, anatomy.neck, .015f));
         Bone(Joint.Head, neck, new Vector3(0, anatomy.head, -.075f));
+        Bone(Joint.Tail, pelvis, new Vector3(0, anatomy.hip - .06f, .17f));
         if(memorialPose){Bone(Joint.CoatLeft,pelvis,new Vector3(-.10f,.78f,0));Bone(Joint.CoatRight,pelvis,new Vector3(.10f,.78f,0));}
         foreach (int side in new[] { -1, 1 })
         {
@@ -112,6 +113,8 @@ public sealed class InvestigationNpcRig
             var arm = Bone(left ? Joint.LeftArm : Joint.RightArm, chest, shoulderPoint);
             var elbow = Bone(left ? Joint.LeftElbow : Joint.RightElbow, arm, elbowPoint);
             Bone(left ? Joint.LeftHand : Joint.RightHand, elbow, wristPoint);
+            // Nermin carries her board on the left, Rıfat his ledger on the right.
+            if (left == (role == "NPC_MEDIC")) Bone(Joint.Held, bones[(int)(left ? Joint.LeftHand : Joint.RightHand)], wristPoint);
             float hipX = anatomy.legWidth * .53f * side;
             float ankleX = (anatomy.legWidth * .66f + .012f) * side;
             var hip = Bone(left ? Joint.LeftHip : Joint.RightHip, pelvis, new Vector3(hipX, anatomy.hip, .015f));
@@ -132,6 +135,7 @@ public sealed class InvestigationNpcRig
         bool rigidShell = source.name.StartsWith("Ziya_Shell", System.StringComparison.Ordinal);
         for (int i = 0; i < vertices.Length; i++)
             weights[i] = rigidShell ? Weights(Joint.Chest, 1f, Joint.Pelvis, 0f) : memorialPose?MemorialWeight(source.name,toModel.MultiplyPoint3x4(vertices[i])):Weight(toModel.MultiplyPoint3x4(vertices[i]));
+        if (role == "NPC_MEDIC" || role == "NPC_SUPERVISOR") HoldBoards(mesh, vertices, toModel, weights);
         var bindPoses = new Matrix4x4[bones.Length];
         for (int i = 0; i < bones.Length; i++) bindPoses[i] = bones[i].worldToLocalMatrix * filter.transform.localToWorldMatrix;
         mesh.bindposes = bindPoses;
@@ -153,6 +157,42 @@ public sealed class InvestigationNpcRig
         bounds.Expand(.65f);
         skin.localBounds = bounds;
         source.forceRenderingOff = true;
+    }
+
+    /// <summary>The carried board is a stack of thin separate slabs beside the hand. Each must stay flat, so it
+    /// follows one bone instead of the smooth body weights.</summary>
+    private void HoldBoards(Mesh mesh, Vector3[] vertices, Matrix4x4 toModel, BoneWeight[] weights)
+    {
+        var parent = new int[vertices.Length];
+        var welded = new Dictionary<Vector3, int>();
+        for (int i = 0; i < parent.Length; i++)
+        {
+            if (!welded.TryGetValue(vertices[i], out parent[i])) { welded.Add(vertices[i], i); parent[i] = i; }
+        }
+        int Root(int i) { while (parent[i] != i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; }
+        int[] triangles = mesh.triangles;
+        for (int i = 0; i < triangles.Length; i += 3)
+        {
+            int root = Root(triangles[i]);
+            parent[Root(triangles[i + 1])] = root;
+            parent[Root(triangles[i + 2])] = root;
+        }
+        var parts = new Dictionary<int, List<int>>();
+        for (int i = 0; i < parent.Length; i++)
+        {
+            int root = Root(i);
+            if (!parts.TryGetValue(root, out var members)) parts.Add(root, members = new List<int>());
+            members.Add(i);
+        }
+        float side = role == "NPC_MEDIC" ? -1f : 1f;
+        foreach (var members in parts.Values)
+        {
+            if (members.Count < 80 || members.Count > 120) continue;
+            var bounds = new Bounds(toModel.MultiplyPoint3x4(vertices[members[0]]), Vector3.zero);
+            foreach (int i in members) bounds.Encapsulate(toModel.MultiplyPoint3x4(vertices[i]));
+            if (bounds.center.x * side < anatomy.wrist.x - .05f || Mathf.Abs(bounds.center.y - anatomy.wrist.y) > .28f) continue;
+            foreach (int i in members) weights[i] = Weights(Joint.Held, 1f, Joint.Pelvis, 0f);
+        }
     }
 
     private static float Smooth(float a, float b, float value) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, value));
@@ -219,7 +259,10 @@ public sealed class InvestigationNpcRig
             return Weights(Joint.Chest, 1f, Joint.Pelvis, 0f);
         // Tails hang from the hips; leg weights would fling them about with every step.
         if ((role == "NPC_MEDIC" || role == "NPC_SUPERVISOR") && vertex.z > .125f && x < .15f && y > (role == "NPC_MEDIC" ? .55f : .70f) && y < anatomy.hip + .03f)
-            return Weights(Joint.Pelvis, 1f, Joint.Chest, 0f);
+        {
+            float tail = Smooth(.19f, .24f, vertex.z);
+            return Weights(Joint.Pelvis, 1f - tail, Joint.Tail, tail);
+        }
         bool left = vertex.x < 0f;
         Joint hip = left ? Joint.LeftHip : Joint.RightHip;
         Joint knee = left ? Joint.LeftKnee : Joint.RightKnee;
@@ -241,6 +284,17 @@ public sealed class InvestigationNpcRig
         float armWeight = Smooth(armX - .085f, armX + .025f, x) *
             (1f - Smooth(anatomy.shoulder.y + .04f, anatomy.shoulder.y + .15f, y)) *
             (1f - Smooth(.11f, .27f, vertex.z));
+        if (role != "PLAYER" && y < anatomy.shoulder.y - .10f)
+        {
+            // Below the armpit the sleeve hangs right beside the coat. Measure from the arm itself, so its
+            // inner side bends with it instead of stretching back to the waist.
+            var side = new Vector3(x, y, vertex.z);
+            float fromArm = y > anatomy.elbow.y ? FromSegment(side, anatomy.elbow, anatomy.shoulder)
+                : FromSegment(side, anatomy.wrist + (anatomy.wrist - anatomy.elbow) * .6f, anatomy.elbow);
+            float radius = role == "NPC_MEDIC" ? .072f : .092f;
+            float own = 1f - Smooth(radius, radius + .022f, fromArm);
+            armWeight = Mathf.Lerp(armWeight, own, Smooth(anatomy.shoulder.y - .10f, anatomy.shoulder.y - .20f, y));
+        }
         // Hands extend slightly below the pelvis on these models; the trouser branch above
         // only covers the central legs. Outer vertices are evaluated by the arms below.
         if (armWeight > .001f && y >= anatomy.wrist.y - .16f)
@@ -262,6 +316,12 @@ public sealed class InvestigationNpcRig
         }
         float chest = Smooth(anatomy.hip + .03f, anatomy.hip + .26f, y);
         return Weights(Joint.Pelvis, 1f - chest, Joint.Chest, chest);
+    }
+
+    private static float FromSegment(Vector3 point, Vector3 a, Vector3 b)
+    {
+        Vector3 along = b - a;
+        return Vector3.Distance(point, a + along * Mathf.Clamp01(Vector3.Dot(point - a, along) / along.sqrMagnitude));
     }
 
     private static BoneWeight Weights(Joint a, float wa, Joint b, float wb, Joint c = Joint.Pelvis, float wc = 0f)
@@ -360,7 +420,9 @@ public sealed class InvestigationNpcRig
         if (activity != Activity.None) activeActivity = activity;
         workBlend = Mathf.MoveTowards(workBlend, activity != Activity.None ? 1f : 0f, dt * 2.6f);
         talkBlend = Mathf.MoveTowards(talkBlend, talking && standing > .9f ? 1f : 0f, dt * 2.5f);
-        phase = Mathf.Repeat(phase + distance / anatomy.stride * Mathf.PI * 2f + (plantsFeet ? 0f : Mathf.Abs(yawStep)*.045f*turnBlend), Mathf.PI * 2f);
+        // Stepping back to a chair runs the same stride in reverse.
+        float travel = plantsFeet && Vector3.Dot(displacement, -model.forward) < 0f ? -distance : distance;
+        phase = Mathf.Repeat(phase + travel / anatomy.stride * Mathf.PI * 2f + (plantsFeet ? 0f : Mathf.Abs(yawStep)*.045f*turnBlend), Mathf.PI * 2f);
         float t = Time.time + (role == "NPC_MEDIC" ? 1.7f : role == "NPC_TECHNICIAN" ? 3.4f : 0f);
         float idle = 1f - gait;
         float work = workBlend * idle;
@@ -368,14 +430,11 @@ public sealed class InvestigationNpcRig
         float step = Mathf.Sin(phase);
         float nod = Mathf.Sin(t * 1.4f);
 
-        // Solve a sitting height against the actual 0.75 m furniture seat and keep the shins upright.
         float upper = anatomy.hip * .49f;
         float lower = anatomy.hip * .51f - anatomy.ankle;
-        float seatPelvis = Mathf.Min(anatomy.hip, .84f / Mathf.Max(.1f, model.lossyScale.y));
-        float thighDrop = Mathf.Clamp(seatPelvis - anatomy.ankle - lower, 0f, upper);
-        float sitHip = Mathf.Acos(Mathf.Clamp01(thighDrop / upper)) * Mathf.Rad2Deg;
+        SeatAngles(out float lowerHip, out float sitHip);
         float crouchDrop = (upper + lower) * (1f - Mathf.Cos(48f * Mathf.Deg2Rad));
-        float pelvisDrop = (anatomy.hip - seatPelvis) * seated + crouchDrop * crouched;
+        float pelvisDrop = upper * (1f - Mathf.Cos(lowerHip * seated * Mathf.Deg2Rad)) + crouchDrop * crouched;
         bones[(int)Joint.Pelvis].localPosition = pelvisRest + Vector3.up *
             (Mathf.Abs(step) * .027f * gait + Mathf.Sin(t * 1.9f) * .005f * idle - pelvisDrop);
         Rotate(Joint.Pelvis, 1.5f * gait, step * 3f * gait + (plantsFeet ? 0f : Mathf.Clamp(yawStep*1.3f,-5,5)*turnBlend), step * 1.6f * gait);
@@ -412,7 +471,11 @@ public sealed class InvestigationNpcRig
                 headDown=18f;leftArm=22f;leftElbow=52f;rightArm=22f;rightElbow=40f;leftRoll=18f;rightRoll=-18f;break;
         }
 
-        Rotate(Joint.Chest, -2f * gait - chestLean * work - 10f * crouched, -step * 4f * gait + lookLead * .2f, -step * 1.3f * gait);
+        // Lean over the feet on the way down and up, then settle back.
+        chestLean *= work;
+        chestLean += Mathf.Sin(seated * Mathf.PI) * 20f;
+        Rotate(Joint.Tail, -118f * Smooth(0f, .55f, seated), 0f, 0f);
+        Rotate(Joint.Chest, -2f * gait - chestLean - 10f * crouched, -step * 4f * gait + lookLead * .2f, -step * 1.3f * gait);
         Rotate(Joint.Neck, 1.5f * nod * idle - headDown * .35f * work, 2f * Mathf.Sin(t * .7f) * idle + lookLead * .2f, 0f);
         Rotate(Joint.Head, nod * (2f + talk * 4f) * idle - headDown * .65f * work,
             3f * Mathf.Sin(t * 1.1f) * talk + lookLead * .3f, 1.5f * nod * idle);
@@ -426,6 +489,8 @@ public sealed class InvestigationNpcRig
         bool propVisible = workBlend > .45f && (activeActivity == Activity.Records && seated > .65f ||
             activeActivity == Activity.TeaBreak && seated > .65f ||
             activeActivity == Activity.BoilerCheck || activeActivity == Activity.PanelCheck);
+        // The carried board is put away while the same hand works with something else.
+        bones[(int)Joint.Held].localScale = propVisible ? Vector3.one * .0001f : Vector3.one;
         if (workProp != null)
         {
             if (workProp.activeSelf != propVisible) workProp.SetActive(propVisible);
@@ -435,6 +500,24 @@ public sealed class InvestigationNpcRig
                 workProp.transform.rotation = model.rotation;
         }
         if (secondaryProp != null && secondaryProp.activeSelf != propVisible) secondaryProp.SetActive(propVisible);
+    }
+
+    /// <summary>Hip angles that rest the thighs on a 0.75 m seat. Short legs bend further and hang.</summary>
+    private void SeatAngles(out float lowerHip, out float legHip)
+    {
+        float upper = anatomy.hip * .49f, lower = anatomy.hip * .51f - anatomy.ankle;
+        float pelvis = Mathf.Min(anatomy.hip, .92f / Mathf.Max(.1f, model.lossyScale.y));
+        float drop = Mathf.Clamp(pelvis - anatomy.ankle - lower, 0f, upper);
+        lowerHip = Mathf.Acos(Mathf.Clamp01(drop / upper)) * Mathf.Rad2Deg;
+        legHip = Mathf.Max(lowerHip, 52f);
+    }
+
+    /// <summary>How far the feet stand in front of the hips while sitting down, in world units.</summary>
+    public float SeatReach(float seated)
+    {
+        if (model == null) return 0f;
+        SeatAngles(out _, out float legHip);
+        return anatomy.hip * .49f * Mathf.Sin(legHip * seated * Mathf.Deg2Rad) * model.lossyScale.y;
     }
 
     private void StepFeet(float bodyYaw, float yawRate, bool standingStill, float dt)

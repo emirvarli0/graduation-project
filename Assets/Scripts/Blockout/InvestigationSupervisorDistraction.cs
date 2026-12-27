@@ -96,6 +96,13 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
     {
         // Finish the exchange before he turns and walks away.
         while (FactoryAdventureSystem.PanelOpen) yield return null;
+        // The first path started beside the floor he was blocking. That space is free again now.
+        yield return new WaitForSeconds(.15f);
+        var direct = new NavMeshPath();
+        if (NavMesh.SamplePosition(transform.position, out var start, 1.5f, NavMesh.AllAreas) &&
+            NavMesh.SamplePosition(canteenPosition, out var end, 1.5f, NavMesh.AllAreas) &&
+            NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, direct) &&
+            direct.status == NavMeshPathStatus.PathComplete) path = direct;
         FactoryInvestigationLevel level = FactoryInvestigationLevel.Instance;
         Vector3 departure = transform.position;
         float currentSpeed = 0f, turnVelocity = 0f;

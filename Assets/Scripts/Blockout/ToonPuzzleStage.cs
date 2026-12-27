@@ -237,6 +237,33 @@ internal sealed class ToonPuzzleStage
         texture = null;
     }
 
+    /// <summary>One transparent picture of a small set about two units tall. Not for use inside OnGUI.</summary>
+    internal static Texture2D Snapshot(string name, int size, System.Action<ToonPuzzleStage> build)
+    {
+        int slot = nextSlot;
+        var stage = new ToonPuzzleStage(name, 1f, null);
+        nextSlot = slot;
+        // Keep clear of the live sets, which share this layer.
+        stage.Root.position = new Vector3(1500, 200, 0);
+        build(stage);
+        var target = RenderTexture.GetTemporary(size, size, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 8);
+        stage.camera.targetTexture = target;
+        stage.camera.backgroundColor = Color.clear;
+        stage.Root.gameObject.SetActive(true);
+        stage.camera.Render();
+        RenderTexture previous = RenderTexture.active;
+        RenderTexture.active = target;
+        var picture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = name, hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+        picture.ReadPixels(new Rect(0, 0, size, size), 0, 0);
+        picture.Apply();
+        RenderTexture.active = previous;
+        stage.camera.targetTexture = null;
+        stage.Root.gameObject.SetActive(false);
+        RenderTexture.ReleaseTemporary(target);
+        stage.Dispose();
+        return picture;
+    }
+
     internal void Dispose()
     {
         ReleaseTexture();

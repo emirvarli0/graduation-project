@@ -17,6 +17,13 @@ public sealed partial class FactoryAdventureSystem
     private void UpdateToolboxMotion()
     {
         if (!UsesToolbox) return;
+        // At most one new icon a frame, away from OnGUI because it renders a camera.
+        foreach (string item in inventory)
+        {
+            if (toolboxIcons.ContainsKey(item) || !ToonItemIcons.Has(item)) continue;
+            toolboxIcons.Add(item, ToonItemIcons.Create(item));
+            break;
+        }
         toolboxMotion = Mathf.MoveTowards(toolboxMotion, toolboxOpen ? 1f : 0f, Time.unscaledDeltaTime * 5f);
     }
 
@@ -72,7 +79,6 @@ public sealed partial class FactoryAdventureSystem
             case "Sayaç logu": return 5;
             case "Teknik kat yetkisi": return 6;
             case "İş emri":
-            case "Onay B-17":
             case "Maintenance report": return 8;
             default: return -1;
         }

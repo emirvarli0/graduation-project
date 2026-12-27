@@ -43,6 +43,8 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
     private float colliderHeight;
     private bool configured, started, canteenPlan, advanceAfterStand;
     private Transform nurseChair;
+    private NavMeshObstacle footprint;
+    private const float BodyRadius = .52f;
     private static readonly float[] approachAngles = { 0, 45, -45, 90, -90, 135, -135, 180 };
 
     public bool ReadyForDialogue => CurrentState == State.AwaitPlayer && IsStanding &&
@@ -68,6 +70,12 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
         }
         if (npc.StableId == "NPC_MEDIC") nurseChair = EnsureNurseChair();
         rig = new InvestigationNpcRig(npc);
+        var floor = new GameObject("Floor footprint");
+        floor.transform.SetParent(npc.transform, false);
+        footprint = floor.AddComponent<NavMeshObstacle>();
+        footprint.shape = NavMeshObstacleShape.Box;
+        footprint.carving = false;
+        footprint.carveOnlyStationary = false;
         configured = true;
     }
 
@@ -119,7 +127,8 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
             workplace = FindRoom(canteenPlan ? "R04" : "R13");
             points = canteenPlan ? new[]
             {
-                new WorkPoint(new Vector3(-28.7f, y, 9.29f), new Vector3(-28.7f, y, 12f), 60f,
+                // The bench is entered from the aisle, so he sits with his back to the table.
+                new WorkPoint(new Vector3(-28.7f, y, 9.29f), new Vector3(-28.7f, y, 6.5f), 60f,
                     Activity.TeaBreak, new Vector3(-28.7f, y, 10.58f))
             } : new[] { new WorkPoint(home, home + transform.forward, 60f, Activity.GuardLedger) };
         }
@@ -127,7 +136,8 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
         {
             workplace = FindRoom("R08");
             speed = 1.35f;
-            Vector3 seat = nurseChair != null ? nurseChair.position : new Vector3(18.85f, y, 26.7f);
+            // Just in front of the backrest, which leaves room for the tail.
+            Vector3 seat = nurseChair != null ? nurseChair.position + Vector3.back * .06f : new Vector3(18.85f, y, 26.64f);
             Vector3 standing = seat + Vector3.back * 1.17f;
             points = new[]
             {
@@ -391,7 +401,9 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
             float distance = PlanarDistance(hit.position, transform.position);
             if (distance < .95f || distance > 3.1f || Mathf.Abs(hit.position.y - transform.position.y) > .5f) continue;
             if (workplace != null && !workplace.Contains(hit.position)) continue;
-            if (NavMesh.SamplePosition(transform.position, out NavMeshHit npcPosition, 1f, player.Agent.areaMask) &&
+            // Look for walls from the floor just outside the body, on the side being tested.
+            Vector3 beside = Vector3.MoveTowards(transform.position, hit.position, BodyRadius + .5f);
+            if (NavMesh.SamplePosition(beside, out NavMeshHit npcPosition, .6f, player.Agent.areaMask) &&
                 NavMesh.Raycast(npcPosition.position, hit.position, out _, player.Agent.areaMask)) continue;
             if (!player.Agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) continue;
             identity.interaction.approach.position = hit.position;
@@ -459,13 +471,25 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
         bool atWork = CurrentState == State.Work;
         bool facingWork = Quaternion.Angle(identity.visualRoot.localRotation, Facing(station.lookAt)) < 15f;
         bool canSit = station.hasSeat && PlanarDistance(transform.position, station.seatPosition) <= 1.85f;
-        seatMotion = Mathf.MoveTowards(seatMotion, atWork && canSit && facingWork ? 1f : 0f, dt * .85f);
+        // Wait for the player to step out from between the character and the chair.
+        if (seatMotion <= 0f && canSit && PlayerInFootprint()) canSit = false;
+        seatMotion = Mathf.MoveTowards(seatMotion, atWork && canSit && facingWork ? 1f : 0f, dt * .72f);
         crouchMotion = Mathf.MoveTowards(crouchMotion, atWork && station.crouch && facingWork ? 1f : 0f, dt * 1.25f);
         float seatTravel = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, .45f, seatMotion));
         float seated = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, seatMotion));
         float crouched = Mathf.SmoothStep(0f, 1f, crouchMotion);
-        Vector3 offset = (station.seatPosition - transform.position) * seatTravel;
-        offset.y = 0f;
+        Vector3 offset = Vector3.zero;
+        if (seatMotion > 0f)
+        {
+            // Back up to the seat, plant the feet in front of it, then lower the hips behind them.
+            Vector3 ahead = station.lookAt - station.seatPosition;
+            ahead.y = 0f;
+            ahead.Normalize();
+            Vector3 feet = station.seatPosition + ahead * rig.SeatReach(1f);
+            offset = (feet - transform.position) * seatTravel - ahead * rig.SeatReach(seated);
+            offset.y = 0f;
+        }
+        UpdateFootprint();
         identity.visualRoot.localPosition = visualBasePosition + transform.InverseTransformVector(offset);
 
         // Keep the click target over the visible body while it is seated, even though the
@@ -480,6 +504,38 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
             CurrentState == State.ScriptedTravel && FactoryAdventureSystem.PanelOpen;
         Activity activity = atWork && (!canSit || seated > .65f) ? station.activity : Activity.None;
         rig.Pose(identity.visualRoot.position, activity, talking, seated, crouched, dt, turnRemaining);
+    }
+
+    // A resting character blocks the floor it stands or sits on, so the player walks around instead of through.
+    private void UpdateFootprint()
+    {
+        bool resting = CurrentState == State.Work || CurrentState == State.Awareness ||
+            CurrentState == State.AwaitPlayer || CurrentState == State.Dialogue;
+        footprint.carving = resting;
+        FootprintSpan(out Vector3 centre, out Vector3 size);
+        Vector3 scale = footprint.transform.lossyScale;
+        footprint.transform.SetPositionAndRotation(centre, Quaternion.identity);
+        footprint.size = new Vector3(size.x / scale.x, size.y / scale.y, size.z / scale.z);
+    }
+
+    /// <summary>World box from the standing spot back to the seat. Both furniture seats face along Z.</summary>
+    private void FootprintSpan(out Vector3 centre, out Vector3 size)
+    {
+        centre = transform.position + Vector3.up;
+        size = new Vector3(BodyRadius * 2f, 2f, BodyRadius * 2f);
+        bool atSeat = station.hasSeat && CurrentState != State.Patrol && CurrentState != State.ScriptedTravel &&
+            PlanarDistance(transform.position, station.seatPosition) <= 1.85f;
+        if (!atSeat) return;
+        float reach = station.seatPosition.z - transform.position.z;
+        centre.z += reach * .5f;
+        size.z += Mathf.Abs(reach);
+    }
+
+    private bool PlayerInFootprint()
+    {
+        FootprintSpan(out Vector3 centre, out Vector3 size);
+        Vector3 away = level.player.transform.position - centre;
+        return level.currentFloor == 0 && Mathf.Abs(away.x) < size.x * .5f + .35f && Mathf.Abs(away.z) < size.z * .5f + .35f;
     }
 
     private void OnDestroy() => rig?.Dispose();

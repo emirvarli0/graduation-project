@@ -14,14 +14,16 @@ public sealed class FactoryChapterMenu : MonoBehaviour
     private bool sessionStarted, initialized;
     private Vector3 inside = new Vector3(-35f,0,-31.1f), outside = new Vector3(-35f,0,-40.1f);
     private Vector3 walkTarget;
-    private GUIStyle title, subtitle, navigation, paragraph, section;
-    private float volume = 1f, menuReveal, exitStartedAt;
+    private GUIStyle title, subtitle, navigation, paragraph, section, creditName, creditRole, creditSmall;
+    private float volume = 1f, musicVolume = 1f, menuReveal, exitStartedAt;
     private bool fullscreen;
     private bool entryRequested, titleRequested;
     private float fadeStarted, revealStarted = -10f;
     private const float FadeDuration = .65f;
     private Texture2D gradient;
     private FactoryMemorialStage memorial;
+    private FactoryMenuAmbience ambience;
+    private FactoryGameMusic music;
     private bool TitlePresentation => page == Page.Title || (returnPage == Page.Title && page != Page.Playing && page != Page.Entering && page != Page.Exiting && page != Page.ExitApproach);
 
     public bool BlocksGame => initialized && page != Page.Playing;
@@ -34,6 +36,9 @@ public sealed class FactoryChapterMenu : MonoBehaviour
         roomCamera=GetComponent<InvestigationReworkRoomCamera>();
         BuildEntrance();
         memorial=gameObject.AddComponent<FactoryMemorialStage>(); memorial.Initialize(owner);
+        ambience=gameObject.AddComponent<FactoryMenuAmbience>();
+        music=gameObject.AddComponent<FactoryGameMusic>();
+        musicVolume=PlayerPrefs.GetFloat("Factory.MusicVolume",1f);ambience.UserVolume=music.UserVolume=musicVolume;
         volume=PlayerPrefs.GetFloat("Factory.MasterVolume",1f);AudioListener.volume=volume;
         fullscreen=PlayerPrefs.GetInt("Factory.Fullscreen",Screen.fullScreen?1:0)!=0;
         initialized=true;
@@ -61,6 +66,8 @@ public sealed class FactoryChapterMenu : MonoBehaviour
     {
         if(!initialized)return;
         memorial?.SetVisible(TitlePresentation);
+        ambience.Audible=TitlePresentation&&!entryRequested;
+        music.Audible=!TitlePresentation&&page!=Page.Exiting;music.Ducked=level.PanelOpen&&page!=Page.Options;
         if(entryRequested||titleRequested)
         {
             if(Time.unscaledTime-fadeStarted<FadeDuration)return;
@@ -311,13 +318,21 @@ public sealed class FactoryChapterMenu : MonoBehaviour
             IndustrialUiArt.Label(new Rect(left,yy,content,28),"AYARLAR",section);yy+=39;
             IndustrialUiArt.Label(new Rect(left,yy,content,26),"Ana ses · %"+Mathf.RoundToInt(volume*100),paragraph);yy+=28;
             float changed=GUI.HorizontalSlider(new Rect(left+3,yy,content-6,28),volume,0,1);if(!Mathf.Approximately(changed,volume)){volume=changed;AudioListener.volume=volume;PlayerPrefs.SetFloat("Factory.MasterVolume",volume);}yy+=44;
+            IndustrialUiArt.Label(new Rect(left,yy,content,26),"Müzik ve ortam sesi · %"+Mathf.RoundToInt(musicVolume*100),paragraph);yy+=28;
+            changed=GUI.HorizontalSlider(new Rect(left+3,yy,content-6,28),musicVolume,0,1);if(!Mathf.Approximately(changed,musicVolume)){musicVolume=changed;ambience.UserVolume=music.UserVolume=musicVolume;PlayerPrefs.SetFloat("Factory.MusicVolume",musicVolume);}yy+=44;
             bool full=GUI.Toggle(new Rect(left,yy,content,28),fullscreen,"Tam ekran");if(full!=fullscreen){fullscreen=full;PlayerPrefs.SetInt("Factory.Fullscreen",fullscreen?1:0);if(!Application.isEditor)Screen.fullScreen=fullscreen;}yy+=43;
             if(MenuButton(Next(),"GERİ"))page=returnPage;
         }
-        else if(page==Page.Controls||page==Page.Credits)
+        else if(page==Page.Credits)
         {
-            IndustrialUiArt.Label(new Rect(left,yy,content,30),page==Page.Controls?"KONTROLLER":"HAKKINDA",section);yy+=36;
-            string text=page==Page.Controls?"Sol tık · Yürü / etkileşime gir\nSağ tık · Dur\nTekerlek · Yakınlaştır\nTab / N · Defter\nM · Harita\nH · Bulmaca ipucu\nEsc · Duraklat / kapat":"Fabrikanın Kalbi\nMezuniyet projesi · Bölüm 1\n\nKunduz Orhan'ın ölümünü araştıran bir bakım görevlisinin hikâyesi.";
+            float back=y+h-58;
+            DrawCredits(new Rect(left,yy,content,back-8-yy));yy=back;
+            if(MenuButton(Next(),"GERİ"))page=returnPage;
+        }
+        else if(page==Page.Controls)
+        {
+            IndustrialUiArt.Label(new Rect(left,yy,content,30),"KONTROLLER",section);yy+=36;
+            string text="Sol tık · Yürü / etkileşime gir\nSağ tık · Dur\nTekerlek · Yakınlaştır\nTab / N · Defter\nM · Harita\nH · Bulmaca ipucu\nEsc · Duraklat / kapat";
             IndustrialUiArt.Label(new Rect(left,yy,content,Mathf.Min(210,h-258)),text,paragraph);yy=y+h-58;
             if(MenuButton(Next(),"GERİ"))page=returnPage;
         }
@@ -335,6 +350,42 @@ public sealed class FactoryChapterMenu : MonoBehaviour
             if(MenuButton(Next(),"VAZGEÇ"))page=returnPage;
         }
         GUI.depth=depth;DrawFade();
+    }
+    private static readonly string[][] Team=
+    {
+        new[]{"Level Designer · Game Artist","Emir Varlı"},
+        new[]{"Game Designer · Developer · Programmer","Mehmet Emir Eser","Doğuş Gülay","Emir Öztekin"}
+    };
+    // The wind recording is CC BY 4.0, so its line has to stay on this page.
+    private const string SoundCredit="Menü rüzgârı: \"windy evening on the cemetery\", inchadney (freesound.org), CC BY 4.0, düzenlendi.";
+
+    private void DrawCredits(Rect area)
+    {
+        if(creditName==null)
+        {
+            creditName=IndustrialUiArt.StableText(new GUIStyle(paragraph){font=IndustrialUiArt.Heading,fontSize=17,wordWrap=false,normal={textColor=IndustrialUiArt.Parchment}});
+            creditRole=IndustrialUiArt.StableText(new GUIStyle(paragraph){fontSize=14,normal={textColor=InvestigationHudSkin.Accent}});
+            creditSmall=IndustrialUiArt.StableText(new GUIStyle(paragraph){fontSize=12,normal={textColor=new Color32(158,170,162,255)}});
+        }
+        float soundHeight=creditSmall.CalcHeight(new GUIContent(SoundCredit),area.width);
+        float teamHeight=0;
+        foreach(var group in Team)teamHeight+=creditRole.CalcHeight(new GUIContent(group[0]),area.width-14)+(group.Length-1)*24+14;
+        const string story="Kunduz Orhan'ın ölümünü araştıran bir bakım görevlisinin hikâyesi. Mezuniyet projesi.";
+        float storyHeight=paragraph.CalcHeight(new GUIContent(story),area.width);
+        float yy=area.y;
+        IndustrialUiArt.Label(new Rect(area.x,yy,area.width,28),"HAKKINDA",section);yy+=32;
+        // On a short window the names and the sound credit take priority over the summary.
+        if(32+storyHeight+12+teamHeight+soundHeight<=area.height)
+        {IndustrialUiArt.Label(new Rect(area.x,yy,area.width,storyHeight),story,paragraph);yy+=storyHeight+12;}
+        foreach(var group in Team)
+        {
+            float roleHeight=creditRole.CalcHeight(new GUIContent(group[0]),area.width-14),height=roleHeight+(group.Length-1)*24;
+            IndustrialUiArt.Fill(new Rect(area.x,yy+2,3,height-2),InvestigationHudSkin.Accent);
+            IndustrialUiArt.Label(new Rect(area.x+14,yy,area.width-14,roleHeight),group[0],creditRole);
+            for(int i=1;i<group.Length;i++)IndustrialUiArt.Label(new Rect(area.x+14,yy+roleHeight+(i-1)*24,area.width-14,24),group[i],creditName);
+            yy+=height+14;
+        }
+        IndustrialUiArt.Label(new Rect(area.x,area.yMax-soundHeight,area.width,soundHeight),SoundCredit,creditSmall);
     }
     private void DrawFade()
     {

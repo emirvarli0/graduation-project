@@ -18,6 +18,9 @@ public sealed class FactoryMemorialStage : MonoBehaviour
 
     private readonly List<LineRenderer> rain=new List<LineRenderer>();
     private readonly List<Vector3> drops=new List<Vector3>();
+    private FactoryRainSplashes splashes;
+    private Renderer[] canopy;
+    private float extraHits;
     private readonly List<Material> owned=new List<Material>();
     private readonly List<Mesh> ownedMeshes=new List<Mesh>();
     private readonly Dictionary<Material,Material> illuminated=new Dictionary<Material,Material>();
@@ -140,6 +143,8 @@ public sealed class FactoryMemorialStage : MonoBehaviour
             line.sharedMaterial=rainMaterial;line.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             rain.Add(line);drops.Add(new Vector3((float)rng.NextDouble()*17-8,(float)rng.NextDouble()*8,(float)rng.NextDouble()*15-6));
         }
+        splashes=new FactoryRainSplashes(stage);
+        if(umbrella!=null)canopy=umbrella.GetComponentsInChildren<Renderer>();
         foreach(var child in stage.GetComponentsInChildren<Transform>(true))child.gameObject.layer=StageLayer;
         SetVisible(true);
     }
@@ -356,15 +361,41 @@ public sealed class FactoryMemorialStage : MonoBehaviour
         {
             Vector3 palm=grippingGlove!=null?grippingGlove.position:GripPosition();umbrella.position=palm-Vector3.up*.09f;umbrella.localRotation=Quaternion.Euler(3+Mathf.Sin(t*1.8f)*2,0,Mathf.Sin(t*2.35f)*3);
         }
+        dt=Mathf.Min(dt,.05f); // A long hitch must not push every drop below the ground at once.
+        MeasureCanopy(out Vector3 cover,out float coverRadius);
         for(int i=0;i<rain.Count;i++)
         {
             Vector3 p=drops[i]+new Vector3(-1.5f,-8.8f,0)*dt;
+            float across=new Vector2(p.x-cover.x,p.z-cover.z).magnitude/Mathf.Max(.01f,coverRadius);
+            // The umbrella catches its own rain, so the ground below it stays dry.
+            float roof=cover.y-.42f*across*across;
+            if(across<1f&&p.y<roof&&drops[i].y>=roof-.05f){splashes.Hit(new Vector3(p.x,roof,p.z),false);p.y=-.001f;}
+            else if(p.y<0&&across>=1f)splashes.Hit(new Vector3(p.x,0,p.z),true);
             if(p.y<0){p.y+=8;p.x+=1.5f;}if(p.x<-8)p.x+=17;
             drops[i]=p;rain[i].SetPosition(0,p);rain[i].SetPosition(1,p+new Vector3(.09f,.48f,0));
         }
+        // Finer drops are too small to see in the air but still mark the ground in front of the camera.
+        extraHits+=dt*210f;
+        Vector3 side=shot.right,ahead=Vector3.ProjectOnPlane(shot.forward,Vector3.up).normalized;
+        for(;extraHits>=1f;extraHits--)
+        {
+            Vector3 point=new Vector3(-.18f,0,.65f)+side*UnityEngine.Random.Range(-5.6f,5.6f)+ahead*UnityEngine.Random.Range(-9f,7f);point.y=0;
+            if(new Vector2(point.x-cover.x,point.z-cover.z).magnitude>coverRadius)splashes.Hit(point,true);
+        }
+        splashes.Tick(dt,stage.InverseTransformDirection(shot.right),stage.InverseTransformDirection(shot.up));
+    }
+    private void MeasureCanopy(out Vector3 top,out float radius)
+    {
+        top=Vector3.down*100f;radius=.01f;
+        if(canopy==null||canopy.Length==0)return;
+        Bounds bounds=canopy[0].bounds;
+        foreach(var part in canopy)bounds.Encapsulate(part.bounds);
+        Vector3 centre=stage.InverseTransformPoint(bounds.center);
+        top=new Vector3(centre.x,centre.y+bounds.extents.y,centre.z);radius=Mathf.Max(bounds.extents.x,bounds.extents.z);
     }
     void OnDestroy()
     {
+        splashes?.Dispose();
         rig?.Dispose();if(Texture!=null){Texture.Release();Destroy(Texture);}
         foreach(var mat in owned)if(mat!=null)Destroy(mat);
         foreach(var mesh in ownedMeshes)if(mesh!=null)Destroy(mesh);

@@ -20,6 +20,10 @@ public sealed class InvestigationPlayerController : MonoBehaviour
     public NavMeshAgent Agent => agent != null ? agent : GetComponent<NavMeshAgent>();
     public bool IsApproaching(InvestigationSpot spot) => spot != null && pending == spot;
     private InvestigationSupervisorDistraction guard;
+    private Vector3 walkGoal;
+    private bool walking;
+    private int reroutes;
+    private float nextReroute;
     public int ReceivedClickCount { get; private set; }
     public string LastClickDiagnosis { get; private set; }
 
@@ -45,8 +49,31 @@ public sealed class InvestigationPlayerController : MonoBehaviour
         if (sceneCamera == null) sceneCamera = Camera.main;
     }
 
+    /// <summary>
+    /// Characters who stop or sit down reshape the floor, and that can drop a path the player is on.
+    /// Finds the way again instead of leaving the player standing halfway.
+    /// </summary>
+    private void KeepWalking()
+    {
+        if (!walking || !Agent.isOnNavMesh || agent.pathPending) return;
+        Vector3 left = walkGoal - transform.position;
+        left.y = 0f;
+        if (left.magnitude < .3f) { walking = false; return; }
+        if (agent.hasPath && agent.pathStatus == NavMeshPathStatus.PathComplete) { reroutes = 0; return; }
+        if (Time.time < nextReroute) return;
+        nextReroute = Time.time + .2f;
+        if (++reroutes > 15) { walking = false; return; }
+        var path = new NavMeshPath();
+        if (!NavMesh.SamplePosition(walkGoal, out var hit, 1.2f, agent.areaMask) ||
+            !agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete) return;
+        walkGoal = hit.position;
+        agent.isStopped = false;
+        agent.SetPath(path);
+    }
+
     private void Update()
     {
+        if (level != null) KeepWalking();
         if (!InvestigationInput.HasPointer || level == null || sceneCamera == null || InteractionAnimating) return;
         if (InvestigationInput.LeftPressed) { ReceivedClickCount++; LastClickDiagnosis = DescribePointer(); }
         Hovered = null;
@@ -100,6 +127,7 @@ public sealed class InvestigationPlayerController : MonoBehaviour
     {
         if (level.ChapterMenu != null && level.ChapterMenu.IsExteriorPoint(point)) return level.ChapterMenu.RequestExit();
         CancelPendingInteraction();
+        walking = false;
         if (guard == null) guard = level.GetComponentInChildren<InvestigationSupervisorDistraction>();
         if (guard != null && guard.TurnsAway(level, point, out Vector3 inFront))
         {
@@ -124,6 +152,9 @@ public sealed class InvestigationPlayerController : MonoBehaviour
         }
         agent.isStopped = false;
         agent.SetPath(path);
+        walkGoal = hit.position;
+        walking = true;
+        reroutes = 0;
         indicator?.ShowAt(hit.position);
         return true;
     }
@@ -178,6 +209,7 @@ public sealed class InvestigationPlayerController : MonoBehaviour
 
     public void Stop()
     {
+        walking = false;
         CancelPendingInteraction();
         if (Agent.isOnNavMesh) { agent.isStopped = true; agent.ResetPath(); }
     }

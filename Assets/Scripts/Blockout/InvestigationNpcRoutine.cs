@@ -44,6 +44,7 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
     private bool configured, started, canteenPlan, advanceAfterStand;
     private Transform nurseChair;
     private NavMeshObstacle footprint;
+    private Vector3 footprintCentre, footprintSize;
     private const float BodyRadius = .52f;
     private static readonly float[] approachAngles = { 0, 45, -45, 90, -90, 135, -135, 180 };
 
@@ -520,11 +521,16 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
     {
         bool resting = CurrentState == State.Work || CurrentState == State.Awareness ||
             CurrentState == State.AwaitPlayer || CurrentState == State.Dialogue;
-        footprint.carving = resting;
         FootprintSpan(out Vector3 centre, out Vector3 size);
+        // Every write rebuilds the walkable floor around it and drops the paths that cross it, so write changes only.
+        if (resting == footprint.carving && (centre - footprintCentre).sqrMagnitude < .0001f &&
+            (size - footprintSize).sqrMagnitude < .0001f) return;
+        footprintCentre = centre;
+        footprintSize = size;
         Vector3 scale = footprint.transform.lossyScale;
         footprint.transform.SetPositionAndRotation(centre, Quaternion.identity);
         footprint.size = new Vector3(size.x / scale.x, size.y / scale.y, size.z / scale.z);
+        footprint.carving = resting;
     }
 
     /// <summary>World box from the standing spot back to the seat. Both furniture seats face along Z.</summary>

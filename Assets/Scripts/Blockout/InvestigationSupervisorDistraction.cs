@@ -9,6 +9,10 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
     public Vector3 guardPosition;
     public Vector3 guardEulerAngles;
     public float walkSpeed = 4f;
+    [Tooltip("The taped floor (x, z) he keeps the player out of until he leaves for tea.")]
+    public Rect guardedArea;
+    [Tooltip("The only opening in the tape, on the south side: x is its left end, y its right end.")]
+    public Vector2 guardedOpening;
     [TextArea(2, 8)] public string claim;
     [TextArea(2, 6)] public string leavingText;
     [TextArea(2, 6)] public string canteenText;
@@ -17,6 +21,8 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
     private Quaternion canteenRotation;
 
     public bool Walking { get; private set; }
+    private NavMeshObstacle closedOpening;
+    private bool Guarding => closedOpening != null && closedOpening.enabled;
     /// <summary>Degrees left in the current turn, so the head can look into it.</summary>
     public float TurnRemaining { get; private set; }
 
@@ -32,6 +38,35 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
         canteenPosition = transform.position;
         canteenRotation = transform.rotation;
         transform.SetPositionAndRotation(guardPosition, Quaternion.Euler(guardEulerAngles));
+        if (guardedArea.width <= 0f || guardedOpening.y <= guardedOpening.x) return;
+        // He is one man in a wide opening, so the floor behind him closes too while he is on duty.
+        var gate = new GameObject("Guarded opening / Bant 3");
+        gate.transform.SetParent(transform.parent, false);
+        gate.transform.SetPositionAndRotation(new Vector3((guardedOpening.x + guardedOpening.y) * .5f, 1f, guardedArea.yMin), Quaternion.identity);
+        closedOpening = gate.AddComponent<NavMeshObstacle>();
+        closedOpening.shape = NavMeshObstacleShape.Box;
+        closedOpening.size = new Vector3(guardedOpening.y - guardedOpening.x, 2f, .3f);
+        closedOpening.carving = true;
+        closedOpening.carveOnlyStationary = false;
+    }
+
+    /// <summary>While he is on duty a walk into the taped area ends in front of him.</summary>
+    public bool TurnsAway(FactoryInvestigationLevel level, Vector3 destination, out Vector3 inFront)
+    {
+        inFront = transform.position + Quaternion.Euler(guardEulerAngles) * Vector3.forward * 1.7f;
+        if (!Guarding || Mathf.Abs(destination.y - guardPosition.y) > 1.5f ||
+            !guardedArea.Contains(new Vector2(destination.x, destination.z))) return false;
+        bool close = Vector3.Distance(level.player.transform.position, transform.position) < 5f;
+        level.ShowToast(Walking ? "Rıfat henüz uzaklaşmadı. Biraz bekleyeyim." :
+            close ? "Şef Rıfat: \"Dur orada! Şeridin gerisine geç, işine bak.\"" :
+            "Şef Rıfat şeridin girişini tutuyor. Önce onu oradan uzaklaştırmalıyım.");
+        if (close) GetComponent<InvestigationNpcRoutine>()?.Notice();
+        return true;
+    }
+
+    private void OpenTape()
+    {
+        if (closedOpening != null) closedOpening.enabled = false;
     }
 
     public override void Open(FactoryInvestigationLevel level, FactoryAdventureSystem inventory)
@@ -138,6 +173,7 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
                 if (!leftGuard && (transform.position - departure).sqrMagnitude > 16f)
                 {
                     leftGuard = true;
+                    OpenTape();
                     level.RecordEvidence("rifat-left", "Rıfat çay almaya gitti", "Bant 3'ün başı boş kaldı.");
                 }
                 yield return null;
@@ -151,6 +187,7 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
         }
         TurnRemaining = 0f;
         transform.rotation = canteenRotation;
+        OpenTape();
         if (!leftGuard) level.RecordEvidence("rifat-left", "Rıfat çay almaya gitti", "Bant 3'ün başı boş kaldı.");
         Walking = false;
     }

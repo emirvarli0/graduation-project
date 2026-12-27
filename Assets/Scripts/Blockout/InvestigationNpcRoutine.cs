@@ -223,6 +223,15 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
         }
     }
 
+    /// <summary>Looks at the player for a moment, unless he is busy with something else.</summary>
+    internal void Notice()
+    {
+        if (CurrentState != State.Work && CurrentState != State.Awareness) return;
+        CurrentState = State.Awareness;
+        attentionUntil = Time.time + 2.2f;
+        nextAwareness = Time.time + 15f;
+    }
+
     private bool PlayerNearby(Vector3 player)
     {
         return level.currentFloor == 0 && PlanarDistance(player, transform.position) < 3.2f &&

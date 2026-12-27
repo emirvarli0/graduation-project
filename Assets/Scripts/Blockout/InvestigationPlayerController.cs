@@ -19,6 +19,7 @@ public sealed class InvestigationPlayerController : MonoBehaviour
     public InvestigationSpot Hovered { get; private set; }
     public NavMeshAgent Agent => agent != null ? agent : GetComponent<NavMeshAgent>();
     public bool IsApproaching(InvestigationSpot spot) => spot != null && pending == spot;
+    private InvestigationSupervisorDistraction guard;
     public int ReceivedClickCount { get; private set; }
     public string LastClickDiagnosis { get; private set; }
 
@@ -99,6 +100,21 @@ public sealed class InvestigationPlayerController : MonoBehaviour
     {
         if (level.ChapterMenu != null && level.ChapterMenu.IsExteriorPoint(point)) return level.ChapterMenu.RequestExit();
         CancelPendingInteraction();
+        if (guard == null) guard = level.GetComponentInChildren<InvestigationSupervisorDistraction>();
+        if (guard != null && guard.TurnsAway(level, point, out Vector3 inFront))
+        {
+            // Walk up to him anyway, so it is clear who is in the way.
+            var refused = new NavMeshPath();
+            if (Agent.isOnNavMesh && Vector3.Distance(transform.position, inFront) > 1.2f &&
+                NavMesh.SamplePosition(inFront, out var stop, 1.2f, agent.areaMask) &&
+                agent.CalculatePath(stop.position, refused) && refused.status == NavMeshPathStatus.PathComplete)
+            {
+                agent.isStopped = false;
+                agent.SetPath(refused);
+                indicator?.ShowAt(stop.position);
+            }
+            return false;
+        }
         if (!Agent.isOnNavMesh || !NavMesh.SamplePosition(point, out var hit, 1.2f, agent.areaMask)) return false;
         var path = new NavMeshPath();
         if (!agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)

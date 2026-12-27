@@ -51,7 +51,7 @@ public sealed partial class FactoryInvestigationLevel
             case "orhan-note": return "Bakım atölyesine git. Tezgâha tıklayıp Orhan'ın notunu ve aletleri al.";
             case "turnstile-open": return "Çantadan İngiliz anahtarını seç, personel girişindeki kayıt makinesine tıkla.";
             case "shift-printout": return "Kayıt makinesini aç. Üç dişlinin işaretini üste getir.";
-            case "rifat-statement": return "Bant 3'ün yanındaki Şef Rıfat'a tıklayıp kaza hakkında konuş.";
+            case "rifat-statement": return "Bant 3 şeridinin girişinde duran Şef Rıfat'a tıklayıp kaza hakkında konuş.";
             case "rifat-left": return "Vardiya çıktısı elindeyken Rıfat'la yeniden konuş ve onu çaya yönlendir.";
             case "crane-trace": return "Ana holdeki vinç kumandasına tıkla. Kasaları A ve B park alanlarına kaydır.";
             case "bant3-powered": return "Sigorta panosunu aç. 100 A sınırında Bant 3'e güç aktar.";

@@ -24,9 +24,9 @@ Sahne: `Assets/Scenes/FactoryRework.unity`
 
 1. **Bakım atölyesi:** Montaj tezgâhına tıkla. Orhan'ın notunu okursun; İngiliz anahtarı, multimetre ve yedek basınç contası envantere gelir.
 2. **Personel girişi:** Kayıt makinesinde kağıt sıkışmış. **İngiliz anahtarı**'nı seçip tıkla, sonra tekrar tıklayıp üç dişliyi hizala. **Vardiya çıktısı** gelir: 22:08'de Merkez Yetkili Kartı girişi, 22:12–22:15 voltaj düşüşü.
-3. **Üretim holü:** Şef Rıfat bandın başında. Tıklayınca iddiasını anlatır. Vardiya çıktısı sendeyken tekrar tıklayıp çay seçeneğini söyle; yemekhaneye yürür.
+3. **Üretim holü:** Şef Rıfat sarı şeridin tek girişinde duruyor ve içeri sokmuyor. Tıklayınca iddiasını anlatır. Vardiya çıktısı sendeyken tekrar tıklayıp çay seçeneğini söyle; yemekhaneye yürür ve giriş açılır.
 4. **Sigorta panosu** (holün güney duvarı): Bant 3 hafıza paneline güç ver.
-5. **Bant 3 arka paneli** (presin arkası): **Multimetre**'yi seçip tıkla, sonra tekrar tıklayıp kabloları bağla. **Sayaç logu** gelir: bant 22:11'de durdurulmuş. Defterde Cinayet İpucu #1.
+5. **Bant 3 arka paneli** (şeridin içinde, presin sağ arkası): **Multimetre**'yi seçip tıkla, sonra tekrar tıklayıp kabloları bağla. **Sayaç logu** gelir: bant 22:11'de durdurulmuş. Defterde Cinayet İpucu #1.
 6. **Yemekhane:** Semaver buhar kaçırıyor. **Conta**'yı seçip semavere tıkla; **Termos çay** gelir.
 7. **Kazan dairesi:** **Termos çay**'ı seçip Usta Ziya'ya tıkla.
 8. **Vana panosu** (kazan dairesi duvarı): Basınçları dengele. Ziya o geceyi anlatır ve duşlara buhar gider.

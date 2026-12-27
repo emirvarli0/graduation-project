@@ -45,7 +45,7 @@ public sealed class FactoryInvestigationLevel : MonoBehaviour
     public int EvidenceCount => evidence.Count;
     public bool CameraOverrideActive { get; private set; }
     public void SetCameraOverride(bool active) { CameraOverrideActive = active; }
-    private bool TeamPanelOpen => FactoryAdventureSystem.PanelOpen || (FactoryGame.Instance != null && FactoryGame.Instance.PanelOpen) || (maintenanceInvestigation != null && maintenanceInvestigation.PanelOpen);
+    private bool TeamPanelOpen => FactoryAdventureSystem.PanelOpen || (FactoryGame.Instance != null && FactoryGame.Instance.PanelOpen) || (maintenanceInvestigation != null && maintenanceInvestigation.PanelOpen) || InvestigationValvePuzzle.AnyOpen;
     public bool PanelOpen => openSpot != null || mapOpen || notebookOpen || TeamPanelOpen;
     public bool BlocksWorldInput
     {
@@ -183,6 +183,20 @@ public sealed class FactoryInvestigationLevel : MonoBehaviour
         }
     }
 
+    /// <summary>With an item selected, arriving at a spot uses that item instead of examining the spot.</summary>
+    public bool TryUseSelectedItem(InvestigationSpot spot)
+    {
+        var inventory = FactoryAdventureSystem.Instance;
+        if (inventory == null || spot.kind == InvestigationSpot.SpotKind.Stairs) return false;
+        string item = inventory.SelectedItem;
+        if (string.IsNullOrEmpty(item)) return false;
+        player.Stop();
+        var use = spot.GetComponent<InvestigationItemUse>();
+        if (use != null) use.Use(item, this, inventory);
+        else ShowToast(item + " burada işe yaramaz.");
+        return true;
+    }
+
     public bool HasEvidence(string id) => evidence.Contains(id);
     public void RecordEvidence(string id, string title, string description)
     {
@@ -190,7 +204,7 @@ public sealed class FactoryInvestigationLevel : MonoBehaviour
         notebook.Add(title + "\n" + description);
         ShowToast("Araştırma defterine eklendi: " + title);
     }
-    public void ClosePanels() { openSpot = null; mapOpen = false; notebookOpen = false; if (FactoryAdventureSystem.Instance != null) FactoryAdventureSystem.Instance.ClosePanels(); }
+    public void ClosePanels() { InvestigationValvePuzzle.Close(); openSpot = null; mapOpen = false; notebookOpen = false; if (FactoryAdventureSystem.Instance != null) FactoryAdventureSystem.Instance.ClosePanels(); }
     public string InteractionText(InvestigationSpot spot)
     {
         string text = spot.description;
@@ -239,7 +253,8 @@ public sealed class FactoryInvestigationLevel : MonoBehaviour
             Vector2 point = InvestigationInput.PointerPosition;
             Rect hint = new Rect(Mathf.Clamp(point.x + 18, 8, Screen.width - 278), Mathf.Clamp(Screen.height - point.y + 16, 82, Screen.height - 58), 270, 48);
             GUI.DrawTexture(hint, panelTexture);
-            GUI.Label(hint, player.Hovered.title, small);
+            string held = FactoryAdventureSystem.Instance != null ? FactoryAdventureSystem.Instance.SelectedItem : null;
+            GUI.Label(hint, string.IsNullOrEmpty(held) ? player.Hovered.title : held + "  →  " + player.Hovered.title, small);
         }
         if (Time.unscaledTime < toastUntil)
         {

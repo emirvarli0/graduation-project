@@ -355,16 +355,21 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
     private void AddItem(string item)
     {
         if (!inventory.Contains(item)) inventory.Add(item);
-        selectedItem = item;
+        // In the investigation the player picks the item to use; picking it up must not arm it.
+        if (!investigationOnly) selectedItem = item;
     }
 
     public void AddInvestigationDocument(string item) => AddItem(item);
     public bool HasInvestigationDocument(string item) => inventory.Contains(item);
+    public void RemoveInvestigationItem(string item) => RemoveItem(item);
+    public string SelectedItem => selectedItem;
+    public void ClearSelection() => selectedItem = null;
+    public void ToggleSelection(string item) => selectedItem = selectedItem == item || !inventory.Contains(item) ? null : item;
 
     private void RemoveItem(string item)
     {
         inventory.Remove(item);
-        if (selectedItem == item) selectedItem = inventory.Count > 0 ? inventory[inventory.Count - 1] : null;
+        if (selectedItem == item) selectedItem = !investigationOnly && inventory.Count > 0 ? inventory[inventory.Count - 1] : null;
     }
 
     private void OpenGearPuzzle()
@@ -421,6 +426,8 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
     private void Update()
     {
         UpdateNotices();
+        if (investigationOnly && selectedItem != null &&
+            (InvestigationInput.RightPressed || InvestigationInput.EscapePressed)) ClearSelection();
         if (cabinetOpen && cabinetDoor != null && cabinetOpenProgress < 1f)
         {
             cabinetOpenProgress = Mathf.MoveTowards(cabinetOpenProgress, 1f, Time.deltaTime / 0.42f);
@@ -622,6 +629,8 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
             case "Gear I": return "Dişli I";
             case "Gear II": return "Dişli II";
             case "Gear III": return "Dişli III";
+            case "Yedek basınç contası": return "Conta";
+            case "Sıcak termos çay": return "Termos çay";
             default: return item;
         }
     }
@@ -631,14 +640,14 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         if (item.StartsWith("Gear")) return gearTexture;
         if (item == "Chest key") return keyTexture;
         if (item == "Maintenance report") return reportIconTexture;
-        if (investigationOnly) return item == "Teknik kat yetkisi" ? keyTexture : reportIconTexture;
         if (item == WrenchItem) return wrenchIconTexture;
+        if (investigationOnly) return item == "Teknik kat yetkisi" ? keyTexture : reportIconTexture;
         return null;
     }
 
     private void DrawInventory()
     {
-        if (dialogueOpen || pinOpen || puzzleOpen || containerOpen) return;
+        if (dialogueOpen || pinOpen || puzzleOpen || containerOpen || InvestigationValvePuzzle.AnyOpen) return;
         bool wrench = FactoryGame.Instance != null && FactoryGame.Instance.CarryingWrench;
         int slots = inventory.Count + (wrench ? 1 : 0);
         if (slots == 0) return;
@@ -654,7 +663,11 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
             Rect slot = new Rect(cellX + (cell - SlotSize) * .5f, area.y, SlotSize, SlotSize);
 
             GUI.color = Color.white;
-            if (GUI.Button(slot, GUIContent.none, selected ? slotSelectedStyle : slotStyle)) selectedItem = item;
+            if (GUI.Button(slot, GUIContent.none, selected ? slotSelectedStyle : slotStyle))
+            {
+                if (investigationOnly) ToggleSelection(item);
+                else selectedItem = item;
+            }
 
             Texture2D icon = ItemIcon(item);
             Rect iconRect = new Rect(slot.x + 12f, slot.y + 12f, SlotSize - 24f, SlotSize - 24f);

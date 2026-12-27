@@ -19,6 +19,18 @@ public sealed class InvestigationSpot : MonoBehaviour
 
     public void Interact()
     {
+        var level = FactoryInvestigationLevel.Instance;
+        if (level != null && level.TryUseSelectedItem(this)) return;
+        var inventory = FactoryAdventureSystem.Instance;
+        if (level != null && inventory != null)
+        {
+            var pickup = GetComponent<InvestigationPickup>();
+            if (pickup != null) { pickup.Take(level, inventory); return; }
+            var valves = GetComponent<InvestigationValvePuzzle>();
+            if (valves != null) { valves.Open(level, inventory); return; }
+            var use = GetComponent<InvestigationItemUse>();
+            if (use != null && use.Used) { level.player.Stop(); inventory.ShowObservation(this, use.alreadyUsedText); return; }
+        }
         if (originalInteraction != null) { originalInteraction.Interact(); return; }
         if (FactoryInvestigationLevel.Instance != null)
             FactoryInvestigationLevel.Instance.Interact(this);

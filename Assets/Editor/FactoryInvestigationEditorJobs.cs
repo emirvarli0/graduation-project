@@ -67,9 +67,16 @@ public static class FactoryInvestigationEditorJobs
                 case "chapter-one-portrait-preview": message = ChapterOneNpcSetup.PreviewDialogue(request.floor); break;
                 case "npc-validate": message = FactoryInvestigationNpcInstaller.ValidateOpenScene(); break;
                 case "npc-capture": FactoryInvestigationNpcInstaller.CaptureRoster(); message = "NPC roster preview rendered."; break;
+                case "memorial-grave-refresh": message = FactoryChapterOnePolishInstaller.RefreshGravePrefab(); break;
+                case "surface-finish-refresh": message = FactoryChapterOnePolishInstaller.RefreshMaterialFinish(); break;
+                case "final-polish-install": message = FactoryChapterOnePolishInstaller.Install(); break;
+                case "visual-capture": ScreenCapture.CaptureScreenshot(request.path); message = "Game view screenshot requested."; break;
+                case "visual-room": message = FactoryVisualReview.MoveToRoom(request.path); break;
+                case "visual-start": FactoryVisualReview.StartEntry(); message = "Title entry started."; break;
                 case "refresh": AssetDatabase.Refresh(); message = "Assets refreshed."; break;
                 case "validate": message = FactoryInvestigationValidation.Validate(); break;
                 case "capture": FactoryInvestigationMapBuilder.Capture(); message = "Preview PNGs rendered."; break;
+                case "deduction-preview": message = OpenDeductionPreview(); break;
                 case "play": EditorApplication.isPlaying = true; message = "Entering Play mode."; break;
                 case "stop": EditorApplication.isPlaying = false; message = "Leaving Play mode."; break;
                 case "smoke": FactoryInvestigationValidation.BeginSmoke(); message = "Play-mode travel test started."; break;
@@ -99,5 +106,32 @@ public static class FactoryInvestigationEditorJobs
             File.WriteAllText(ResultPath, JsonUtility.ToJson(new Result { success = false, action = request.action, message = error.ToString() }, true));
             Debug.LogException(error);
         }
+    }
+    /// <summary>Opens the live deduction UI with sample chapter evidence. Play state only.</summary>
+    private static string OpenDeductionPreview()
+    {
+        if (!EditorApplication.isPlaying) throw new InvalidOperationException("Deduction preview requires Play mode.");
+        var level = Object.FindFirstObjectByType<FactoryInvestigationLevel>();
+        if (level == null || !level.UsesChapterOneNotebook) throw new InvalidOperationException("FactoryRework chapter-one level is not ready.");
+        level.ChapterMenu?.SkipForEditorPreview();
+        level.ClosePanels();
+        level.player.Stop();
+        level.RecordEvidence("orhan-note", "Orhan'ın notu", "Bant 3'ün sayacına bak; giren hammaddeyle çıkan sevkiyat tutmuyor.");
+        level.RecordEvidence("shift-printout", "Vardiya çıktısı", "22:08'de Merkez kartı giriş yaptı; 22:12–22:15 voltaj düşüşü var.");
+        level.RecordEvidence("machine-log", "Makine sayacı logu", "Bant 3, 22:11'de durdurulmuştu.");
+        level.RecordEvidence("clue-1", "Çelişkili sayaç ve turnike kaydı", "Bant 22:15'te çalışmıyordu.");
+        level.RecordEvidence("black-glove", "Siyah lekeli eldiven", "Duş giderinde üst düzey üniformaya ait tuzlu, siyah kalıntılı eldiven.");
+        level.RecordEvidence("orhan-secret-notebook", "Orhan'ın kayıp sevkiyat defteri", "500 kasa üretim; 120 şehre, 380 Bölüm 0'a.");
+        level.RecordEvidence("clue-2", "İz silme ve kayıp sevkiyat", "Soyunma odasından geçilerek duşta iz temizlendi; Orhan sevkiyatı araştırıyordu.");
+        level.RecordEvidence("true-medical-note", "Gerçek muayene notu", "Yanık izi yok, ensede sert darbe.");
+        level.RecordEvidence("clue-3", "Gerçek ölüm nedeni", "Kasten darbe ve örtbas emri.");
+        level.RecordEvidence("broken-access-card", "Kırık erişim kartı", "Orhan'ın tulumundan çıkan erişim kartı.");
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var section = typeof(FactoryInvestigationLevel).GetField("notebookSection", flags);
+        section.SetValue(level, Enum.Parse(section.FieldType, "Deduction"));
+        typeof(FactoryInvestigationLevel).GetField("notebookOpen", flags).SetValue(level, true);
+        typeof(FactoryInvestigationLevel).GetField("unreadNotebookNotices", flags).SetValue(level, 0);
+        EditorApplication.ExecuteMenuItem("Window/General/Game");
+        return "Deduction board opened in Play mode with unsolved evidence connections.";
     }
 }

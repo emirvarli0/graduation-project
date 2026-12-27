@@ -26,6 +26,14 @@ Eski Docs raporları ve eski sahneler geçmiş prototipleri belgeler. Güncel PD
 - Var olan envanter, portreli diyalog, bildirimler, not defteri ve hareket sınıflarını yeniden kullan. Yeni bağımsız paralel sistemler eklemeden önce mevcut sınıfları incele.
 - Mahremiyet ve hikâye mimarisi önemlidir: duş/WC yalnızca soyunma odasından, revir tek kapıdan erişilir. Bölüm 2 kilitleri yeni brief'e göre aşamalı bağlanmalıdır.
 
+## Görsel sanat standardı
+
+- Güncel sanat referansı Emir Varlı'nın Cartoon Education House final modelleme sunumudur (özellikle 2–5 ve 7–10. sayfalar). Fabrika için özgün mobilya ve makine silüetlerinde yumuşak bevel, temiz birleşimler ve ölçülü detay kullan.
+- Yüzey malzemesini nesnenin gerçek işlevine göre seç. Çıplak çelik metalik ve fırçalı, emaye boyalı çelik çoğunlukla dielektrik ve mat, ahşap yönlü damarlı, beton mineral taneli ve pürüzlü, seramik hafif sırlı, kumaş yumuşak olmalı. Kâğıt, karton, deri, cam ve lastik ayrı malzeme kategorileridir. Renk benzerliği iki farklı malzemeyi birleştirmek için gerekçe değildir.
+- Base color, normal ve metallic/smoothness haritaları fiziksel malzemeye göre üretilir. Fabrika betonundaki kare derzler net, sıkı ve mat kalır. Revir, ofis, yemekhane ve teknik oda zeminleri kullanım amaçlarına göre farklılaşır. Metalde kontrollü yansıma ve model kenarlarında yüksek kalite anti-aliasing kullan.
+- Fabrika atmosferi hafif karanlık, sıcak ahşap ile soluk yeşil/mavi metal dengelidir. Yürünebilir alanlar, karakter yüzleri ve etkileşimli eşyalar kamera açısından okunaklı kalmalı.
+- FBX ön yönünü gerçek mesh üzerinden doğrula. Oda kapıları, dolap kapakları, kontrol yüzleri ve raf açıklıkları iç mekâna dönük olmalı. Blender kaynakları, prefabler, collider ve etkileşim kökleri düzenli kalmalı.
+- Modeli sahneye bağladıktan sonra normal oyun kamerasında ekran görüntüsünü incele. Aydınlatma, çakışma, yön ve ölçek sorunlarını teslimden önce düzelt.
 ## Unity hiyerarşisi ve uygulama
 
 - Oda kökleri `R01`–`R14`, teknik üst giriş `T01`. Zeminde ana mimari, çevre odaları, üretim holü ve teknik geçiş ayrı gruplardır.

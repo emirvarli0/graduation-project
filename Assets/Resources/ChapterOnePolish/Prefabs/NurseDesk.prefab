@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &7968755883198915464
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1692970910686494244}
+  m_Layer: 0
+  m_Name: NurseDesk
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1692970910686494244
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7968755883198915464}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 5058000180858626317}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &4736407061750728422
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1692970910686494244}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.00000004371139
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7382373605464912782, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 899354e55b9c3ac44ad8175031419c60, type: 2}
+    - target: {fileID: -3790562338075513206, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: dc2683d6a81a81a4bacc7afb87ad66c2, type: 2}
+    - target: {fileID: 673545142836591421, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 91d7ae7ee66ea4043868a28bdfe73c99, type: 2}
+    - target: {fileID: 919132149155446097, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: m_Name
+      value: NurseDesk
+      objectReference: {fileID: 0}
+    - target: {fileID: 1300460810173052670, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5867a2324ece4b54581b208f2c668ed3, type: 2}
+    - target: {fileID: 5198101016706135458, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 09669ab070b5d384f8c0654eeb74cfb9, type: 2}
+    - target: {fileID: 5840869573691719571, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 32748cfa8b4e89d4ab618c9051b010ad, type: 2}
+    - target: {fileID: 6399214722190727147, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: aaeeb5e5122e98a46a765bf330b5339d, type: 2}
+    - target: {fileID: 7458122488254857927, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: eb7e44559f17e7148b2204d760a2c093, type: 2}
+    - target: {fileID: 7686806726168336914, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 022e6b59d45ff234ab4bc9399f9a4b3c, type: 2}
+    - target: {fileID: 8738705992004882161, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 0aba4f9d967d9d440ae03993db49be15, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+--- !u!4 &5058000180858626317 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 4543e2d96621fe94886f0c55310349f3, type: 3}
+  m_PrefabInstance: {fileID: 4736407061750728422}
+  m_PrefabAsset: {fileID: 0}

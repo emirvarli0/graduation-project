@@ -214,12 +214,12 @@ public sealed class QuestStorySystem : MonoBehaviour
         Rect box = new Rect(20f, 20f, Mathf.Min(360f, Screen.width * 0.36f), 90f);
         GUI.color = Color.white;
         GUI.DrawTexture(box, panelTexture);
-        GUI.Label(new Rect(box.x + 16, box.y + 10, box.width - 32, 22),
+        IndustrialUiArt.Label(new Rect(box.x + 16, box.y + 10, box.width - 32, 22),
             rewardClaimed ? "EKİPMAN" : "AKTİF GÖREV", titleStyle);
         string status = rewardClaimed
             ? lensUsed ? "Frekans işareti: üç kısa, bir uzun." : "Kalibrasyon merceği • Rezonans ünitesinde dene."
             : fuseCollected ? "Seramik sigortayı atölyeye götür." : "Ana fabrikada seramik sigortayı bul.";
-        GUI.Label(new Rect(box.x + 16, box.y + 36, box.width - 30, 46), status, trackerStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 16, box.y + 36, box.width - 30, 46), status, trackerStyle);
     }
 
     private void DrawToast()
@@ -228,7 +228,7 @@ public sealed class QuestStorySystem : MonoBehaviour
         Rect box = new Rect((Screen.width - width) * 0.5f, Screen.height - 82f, width, 46f);
         GUI.color = Color.white;
         GUI.DrawTexture(box, panelTexture);
-        GUI.Label(new Rect(box.x + 18, box.y + 10, box.width - 36, 28), toast, bodyStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 18, box.y + 10, box.width - 36, 28), toast, bodyStyle);
     }
 
     private void DrawDialogue()
@@ -238,10 +238,10 @@ public sealed class QuestStorySystem : MonoBehaviour
         Rect box = new Rect((Screen.width - width) * 0.5f, Screen.height - height - 24f, width, height);
         GUI.color = Color.white;
         GUI.DrawTexture(box, panelTexture);
-        GUI.Label(new Rect(box.x + 28f, box.y + 20f, width - 56f, 22f),
+        IndustrialUiArt.Label(new Rect(box.x + 28f, box.y + 20f, width - 56f, 22f),
             "BAKIM ATÖLYESİ   •   GECE VARDİYASI", titleStyle);
         string text = GetPageText();
-        GUI.Label(new Rect(box.x + 30f, box.y + 58f, width - 60f, 112f), text, bodyStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 30f, box.y + 58f, width - 60f, 112f), text, bodyStyle);
 
         float buttonX = box.x + 30f;
         float buttonY = box.y + 190f;
@@ -264,7 +264,7 @@ public sealed class QuestStorySystem : MonoBehaviour
                 Choice(buttonX, buttonY, buttonWidth, "Tamam.", CloseDialogue);
                 break;
         }
-        GUI.Label(new Rect(box.x + 30f, box.y + height - 29f, width - 60f, 20f),
+        IndustrialUiArt.Label(new Rect(box.x + 30f, box.y + height - 29f, width - 60f, 20f),
             "ESC  •  Konuşmayı kapat", trackerStyle);
     }
 

@@ -10,6 +10,14 @@ public sealed class GoatWorkerVisualMotion : MonoBehaviour
     [SerializeField, Min(0f)] private float swayDegrees = 1.8f;
     [SerializeField, Range(0f, 1f)] private float legSwing = 0.34f;
 
+    private InvestigationNpcRig investigationRig;
+    private InvestigationNpcRig.Activity interactionActivity;
+    private System.Action contact;
+    private Vector3 reachPoint;
+    private float interactionStarted, interactionDuration, crouchBlend;
+    private bool interactionTalk, crouchRequested;
+    private GameObject heldTool;
+    public bool InteractionAnimating => contact != null;
     private Vector3 restPosition;
     private Quaternion restRotation;
     private Vector3 previousParentPosition;
@@ -30,8 +38,61 @@ public sealed class GoatWorkerVisualMotion : MonoBehaviour
         properties = new MaterialPropertyBlock();
     }
 
+    public void InitializeForInvestigation()
+    {
+        if(investigationRig==null)investigationRig=new InvestigationNpcRig(transform,"PLAYER");
+    }
+
+    public bool BeginInteraction(InvestigationSpot spot,string selected,System.Action onContact)
+    {
+        if(investigationRig==null||spot==null||spot.kind==InvestigationSpot.SpotKind.Stairs||spot.kind==InvestigationSpot.SpotKind.Exit)return false;
+        var pickup=spot.GetComponent<InvestigationPickup>();
+        interactionTalk=spot.kind==InvestigationSpot.SpotKind.Witness;
+        interactionActivity=interactionTalk?InvestigationNpcRig.Activity.None:
+            pickup!=null&&!pickup.Taken?InvestigationNpcRig.Activity.Reach:
+            (!string.IsNullOrEmpty(selected)||spot.GetComponent<InvestigationPuzzlePanel>()!=null)?InvestigationNpcRig.Activity.ToolUse:InvestigationNpcRig.Activity.ReadNote;
+        reachPoint=FactoryWorldItems.Instance!=null?FactoryWorldItems.Instance.ReachPoint(spot):spot.transform.position;
+        crouchRequested=!interactionTalk&&reachPoint.y-(transform.parent!=null?transform.parent.position.y:transform.position.y)<.75f;
+        interactionDuration=interactionTalk ? .30f : crouchRequested ? .82f : .65f;interactionStarted=Time.time;contact=onContact;
+        if(heldTool!=null)Destroy(heldTool);
+        if(!interactionTalk&&!string.IsNullOrEmpty(selected)&&FactoryWorldItems.Instance!=null&&investigationRig.RightHand!=null)
+        {
+            heldTool=FactoryWorldItems.Instance.CreateModel(selected,investigationRig.RightHand);
+            heldTool.transform.localPosition=new Vector3(0,-.045f,-.065f);
+            heldTool.transform.localRotation=Quaternion.Euler(78,0,0);
+            heldTool.transform.localScale=Vector3.one*.72f;
+        }
+        return true;
+    }
+
+    private void PoseInvestigation()
+    {
+        Vector3 world=transform.parent!=null?transform.parent.position:transform.position;
+        bool busy=contact!=null;
+        if(busy&&transform.parent!=null)
+        {
+            Vector3 direction=reachPoint-transform.parent.position;direction.y=0;
+            if(direction.sqrMagnitude>.025f)transform.parent.rotation=Quaternion.RotateTowards(transform.parent.rotation,Quaternion.LookRotation(direction.normalized),410f*Time.deltaTime);
+        }
+        crouchBlend=Mathf.MoveTowards(crouchBlend,busy&&crouchRequested?1f:0f,Time.deltaTime*3f);
+        bool talking=interactionTalk&&(busy||FactoryAdventureSystem.PanelOpen||InvestigationPuzzlePanel.AnyOpen);
+        if(interactionTalk&&!talking)interactionTalk=false;
+        investigationRig.Pose(world,busy?interactionActivity:InvestigationNpcRig.Activity.None,talking,0f,crouchBlend,Time.deltaTime);
+        if(busy&&!interactionTalk&&(interactionActivity==InvestigationNpcRig.Activity.Reach||interactionActivity==InvestigationNpcRig.Activity.ToolUse))
+        {
+            float t=Mathf.Clamp01((Time.time-interactionStarted)/interactionDuration);
+            investigationRig.ReachTowards(reachPoint,Mathf.SmoothStep(0,1,Mathf.Clamp01(t*1.5f))*.92f);
+        }
+        if(busy&&Time.time-interactionStarted>=interactionDuration)
+        {
+            var action=contact;contact=null;interactionActivity=InvestigationNpcRig.Activity.None;crouchRequested=false;
+            if(heldTool!=null){Destroy(heldTool);heldTool=null;}
+            action?.Invoke();
+        }
+    }
     private void LateUpdate()
     {
+        if(investigationRig!=null){PoseInvestigation();return;}
         if (properties == null) properties = new MaterialPropertyBlock();
         if (renderers == null) renderers = GetComponentsInChildren<Renderer>(true);
 
@@ -59,4 +120,5 @@ public sealed class GoatWorkerVisualMotion : MonoBehaviour
             part.SetPropertyBlock(properties);
         }
     }
+    private void OnDestroy(){investigationRig?.Dispose();}
 }

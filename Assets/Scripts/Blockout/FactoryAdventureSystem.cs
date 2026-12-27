@@ -5,7 +5,7 @@ using UnityEngine.AI;
 using UnityEngine.InputSystem;
 
 /// <summary>Inventory, report quest, and three-gear mechanism for the connected factory rooms.</summary>
-public sealed class FactoryAdventureSystem : MonoBehaviour
+public sealed partial class FactoryAdventureSystem : MonoBehaviour
 {
     public bool investigationOnly;
     public static FactoryAdventureSystem Instance { get; private set; }
@@ -15,6 +15,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
     {
         get
         {
+            if (Instance != null && Instance.UsesToolbox) return Instance.PointerOverToolbox();
             int slots = InventorySlotCount();
             if (Instance == null || slots == 0 || Instance.dialogueOpen ||
                 Instance.pinOpen || Instance.puzzleOpen || Instance.containerOpen)
@@ -109,6 +110,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         if (buttonTexture != null) Destroy(buttonTexture);
         if (gearTexture != null) Destroy(gearTexture);
         if (keyTexture != null) Destroy(keyTexture);
+        DestroyToolboxIcons();
     }
 
     public bool Interact(string action)
@@ -166,15 +168,25 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
     private DialoguePage dialoguePage;
     private string observationSpeaker;
     private Texture2D observationPortrait;
+    private System.Func<bool> observationChoice;
+    private string observationChoiceText;
 
     /// <summary>Resolve the current witness's portrait through its persistent identity.</summary>
     public void ShowObservation(InvestigationSpot spot, string text)
+    {
+        ShowObservation(spot, text, false);
+    }
+
+    public void ShowObservation(InvestigationSpot spot, string text, bool legacyWorkOrder)
     {
         bool playerSpeaking = spot.kind != InvestigationSpot.SpotKind.Witness;
         var identity = spot.GetComponent<InvestigationNpcIdentity>();
         Texture2D portrait = !playerSpeaking && identity != null && identity.definition != null
             ? identity.definition.dialoguePortrait
             : null;
+        if (investigationOnly && !playerSpeaking && identity != null && FactoryInvestigationLevel.Instance != null)
+            FactoryInvestigationLevel.Instance.RecordNpcConversation(identity, text, legacyWorkOrder);
+
         ShowObservation(spot.title, text, playerSpeaking, portrait);
     }
 
@@ -190,9 +202,16 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         observationPortrait = portrait;
     }
 
+    public void ShowObservationChoice(InvestigationSpot spot, string text, string choice, System.Func<bool> choose)
+    {
+        ShowObservation(spot, text);
+        observationChoiceText = choice;
+        observationChoice = choose;
+    }
     public void ClosePanels()
     {
         dialogueOpen = false; pinOpen = false; puzzleOpen = false; containerOpen = false;
+        observationChoice = null;
         draggedGearIndex = -1;
     }
 
@@ -226,14 +245,18 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
     }
     private readonly List<DialogueLine> dialogueLines = new List<DialogueLine>();
     private int dialogueLineIndex;
+    private Vector2 dialogueTextScroll;
+    private int lastScrolledLine = -1;
 
     private void ShowDialogue(DialoguePage page, params DialogueLine[] lines)
     {
         observationSpeaker = null; observationPortrait = null;
+        observationChoice = null;
         dialoguePage = page;
         dialogueLines.Clear();
         dialogueLines.AddRange(lines);
         dialogueLineIndex = 0;
+        dialogueTextScroll = Vector2.zero; lastScrolledLine = -1;
         dialogueOpen = true;
     }
 
@@ -354,7 +377,11 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
 
     private void AddItem(string item)
     {
-        if (!inventory.Contains(item)) inventory.Add(item);
+        if (!inventory.Contains(item))
+        {
+            inventory.Add(item);
+            if (UsesToolbox && inventory.Count == 1) toolboxOpen = true;
+        }
         // In the investigation the player picks the item to use; picking it up must not arm it.
         if (!investigationOnly) selectedItem = item;
     }
@@ -425,6 +452,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
 
     private void Update()
     {
+        UpdateToolboxMotion();
         UpdateNotices();
         if (investigationOnly && selectedItem != null &&
             (InvestigationInput.RightPressed || InvestigationInput.EscapePressed)) ClearSelection();
@@ -465,6 +493,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
 
     private void OnGUI()
     {
+        if (FactoryInvestigationLevel.Instance != null && FactoryInvestigationLevel.Instance.ChapterMenu != null && FactoryInvestigationLevel.Instance.ChapterMenu.BlocksGame) return;
         if (titleStyle == null) MakeStyles();
         DrawInventory();
         if (dialogueOpen) DrawDialogue();
@@ -641,12 +670,14 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         if (item == "Chest key") return keyTexture;
         if (item == "Maintenance report") return reportIconTexture;
         if (item == WrenchItem) return wrenchIconTexture;
+        if (UsesToolbox && TryGetToolboxIcon(item, out Texture2D toolIcon)) return toolIcon;
         if (investigationOnly) return item == "Teknik kat yetkisi" ? keyTexture : reportIconTexture;
         return null;
     }
 
     private void DrawInventory()
     {
+        if (UsesToolbox) { DrawToolbox(); return; }
         if (dialogueOpen || pinOpen || puzzleOpen || containerOpen || InvestigationPuzzlePanel.AnyOpen) return;
         bool wrench = FactoryGame.Instance != null && FactoryGame.Instance.CarryingWrench;
         int slots = inventory.Count + (wrench ? 1 : 0);
@@ -673,10 +704,10 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
             Rect iconRect = new Rect(slot.x + 12f, slot.y + 12f, SlotSize - 24f, SlotSize - 24f);
             GUI.color = selected ? Color.white : UiText;
             if (icon != null) GUI.DrawTexture(iconRect, icon, ScaleMode.ScaleToFit, true);
-            else GUI.Label(slot, item.Substring(0, 1).ToUpperInvariant(), slotLetterStyle);
+            else IndustrialUiArt.Label(slot, item.Substring(0, 1).ToUpperInvariant(), slotLetterStyle);
 
             GUI.color = selected ? Color.white : new Color32(0x9A, 0xA6, 0xBA, 255);
-            GUI.Label(new Rect(cellX, slot.yMax + 2f, cell, SlotCaptionHeight), ItemCaption(item), slotCaptionStyle);
+            IndustrialUiArt.Label(new Rect(cellX, slot.yMax + 2f, cell, SlotCaptionHeight), ItemCaption(item), slotCaptionStyle);
         }
         GUI.color = Color.white;
     }
@@ -760,8 +791,8 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
 
         string title = openContainer == ContainerType.Drawer ? "ÇEKMECE İÇİ" :
             openContainer == ContainerType.Chest ? "SANDIK İÇİ" : "ŞİFRELİ DOLAP İÇİ";
-        GUI.Label(new Rect(box.x + 26f, box.y + 18f, width - 52f, 30f), title, titleStyle);
-        GUI.Label(new Rect(box.x + 26f, box.y + 54f, width - 52f, 26f),
+        IndustrialUiArt.Label(new Rect(box.x + 26f, box.y + 18f, width - 52f, 30f), title, titleStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 26f, box.y + 54f, width - 52f, 26f),
             "İçindeki eşyayı seçerek envantere ekle.", bodyStyle);
 
         Rect interior = new Rect(box.x + 28f, box.y + 94f, width - 56f, height - 158f);
@@ -816,8 +847,8 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         GUI.color = alreadyTaken ? new Color(0.45f, 0.45f, 0.42f, 0.7f) : new Color(1f, 0.78f, 0.36f, 1f);
         if (icon != null) GUI.DrawTexture(iconRect, icon, ScaleMode.ScaleToFit, true);
         GUI.color = Color.white;
-        GUI.Label(new Rect(card.x + 132f, card.y + 30f, card.width - 148f, 48f), displayName, titleStyle);
-        GUI.Label(new Rect(card.x + 132f, card.y + 82f, card.width - 148f, 34f),
+        IndustrialUiArt.Label(new Rect(card.x + 132f, card.y + 30f, card.width - 148f, 48f), displayName, titleStyle);
+        IndustrialUiArt.Label(new Rect(card.x + 132f, card.y + 82f, card.width - 148f, 34f),
             alreadyTaken ? itemStatus : "Üstüne tıkla ve al", bodyStyle);
 
         if (!alreadyTaken && GUI.Button(card, GUIContent.none, GUIStyle.none))
@@ -846,8 +877,8 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
         GUI.color = Color.white;
         GUI.DrawTexture(box, panelTexture);
-        GUI.Label(new Rect(box.x + 28f, box.y + 20f, width - 120f, 32f), "DİŞLİ MEKANİZMASI", titleStyle);
-        GUI.Label(new Rect(box.x + 28f, box.y + 55f, width - 56f, 32f),
+        IndustrialUiArt.Label(new Rect(box.x + 28f, box.y + 20f, width - 120f, 32f), "DİŞLİ MEKANİZMASI", titleStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 28f, box.y + 55f, width - 56f, 32f),
             "Bulduğun çarkları uygun ölçüdeki yuvalara sürükle.", bodyStyle);
 
         float gap = 18f;
@@ -871,14 +902,14 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
             GUI.DrawTexture(new Rect(socket.center.x - installedSize * 0.5f, ghostRect.center.y - installedSize * 0.5f,
                 installedSize, installedSize), gearTexture);
             GUI.color = Color.white;
-            GUI.Label(new Rect(socket.x + 8f, socket.y + 138f, socket.width - 16f, 26f),
+            IndustrialUiArt.Label(new Rect(socket.x + 8f, socket.y + 138f, socket.width - 16f, 26f),
                 "YUVA " + (i + 1) + "  •  " + GearSizeName(i), bodyStyle);
-            GUI.Label(new Rect(socket.x + 8f, socket.y + 164f, socket.width - 16f, 24f),
+            IndustrialUiArt.Label(new Rect(socket.x + 8f, socket.y + 164f, socket.width - 16f, 24f),
                 gearsInstalled[i] ? "Çark yerinde" : "Eksik", bodyStyle);
         }
 
         float trayY = socketY + socketHeight + 25f;
-        GUI.Label(new Rect(box.x + 28f, trayY, width - 56f, 25f), "BULUNAN ÇARKLAR", titleStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 28f, trayY, width - 56f, 25f), "BULUNAN ÇARKLAR", titleStyle);
         Rect[] gearRects = new Rect[3];
         float gearWidth = Mathf.Min(220f, (width - 72f) / 3f);
         for (int i = 0; i < 3; i++)
@@ -894,14 +925,14 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
             GUI.DrawTexture(new Rect(itemRect.x + 40f - trayIconSize * 0.5f,
                 itemRect.y + 44f - trayIconSize * 0.5f, trayIconSize, trayIconSize), gearTexture);
             GUI.color = Color.white;
-            GUI.Label(new Rect(itemRect.x + 76f, itemRect.y + 14f, itemRect.width - 84f, 24f),
+            IndustrialUiArt.Label(new Rect(itemRect.x + 76f, itemRect.y + 14f, itemRect.width - 84f, 24f),
                 GearItemName(i), bodyStyle);
-            GUI.Label(new Rect(itemRect.x + 76f, itemRect.y + 42f, itemRect.width - 84f, 22f),
+            IndustrialUiArt.Label(new Rect(itemRect.x + 76f, itemRect.y + 42f, itemRect.width - 84f, 22f),
                 available ? GearSizeName(i) : "Bulunmadı", bodyStyle);
         }
 
         if (!string.IsNullOrEmpty(puzzleMessage))
-            GUI.Label(new Rect(box.x + 28f, box.y + height - 53f, width - 170f, 28f), puzzleMessage, bodyStyle);
+            IndustrialUiArt.Label(new Rect(box.x + 28f, box.y + height - 53f, width - 170f, 28f), puzzleMessage, bodyStyle);
 
         if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
         {
@@ -1017,8 +1048,9 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         bool lastLine = dialogueLineIndex >= dialogueLines.Count - 1;
 
         // Layout: an inner text frame on top, option rows (last line only) underneath.
-        const float frameInset = 8f, frameHeight = 112f, optionHeight = 42f, optionGap = 6f;
-        int optionCount = !lastLine ? 0 : dialoguePage == DialoguePage.Intro ? 2 : 1;
+        const float frameInset = 8f, optionGap = 6f;
+        float optionHeight = Screen.width < 1000 ? 52f : 44f;
+        int optionCount = !lastLine ? 0 : (dialoguePage == DialoguePage.Intro || observationChoice != null ? 2 : 1);
         const float margin = 16f, portraitOverlap = 34f;
         float width = Mathf.Min(780f, Screen.width - margin * 2f);
         float boxX = (Screen.width - width) * .5f;
@@ -1030,6 +1062,8 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
             width = Mathf.Min(width, Screen.width - margin * 2f - reserve + portraitOverlap);
             boxX = line.player ? Screen.width - margin - width : margin;
         }
+        float frameHeight = Mathf.Max(112f, dialogueTextStyle.CalcHeight(new GUIContent(line.text), Mathf.Max(80f, width - 92f)) + 38f);
+        frameHeight = Mathf.Min(frameHeight, Mathf.Max(112f, Screen.height - 160f - optionCount * (optionHeight + optionGap)));
         float height = frameInset + frameHeight + (optionCount > 0 ? 10f + optionCount * (optionHeight + optionGap) : 0f) + frameInset;
         Rect box = new Rect(boxX, Screen.height - height - 28f, width, height);
         Rect frame = new Rect(box.x + frameInset, box.y + frameInset, width - frameInset * 2f, frameHeight);
@@ -1044,18 +1078,29 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         // Name tab on the speaker's side, with the little blue marker.
         string speaker = line.player ? "FABRİKA İŞÇİSİ" : "VARDİYA TEKNİSYENİ";
         if (!line.player && dialoguePage == DialoguePage.Observation && !string.IsNullOrEmpty(observationSpeaker)) speaker = observationSpeaker.ToUpperInvariant();
-        float tabWidth = dialogueNameStyle.CalcSize(new GUIContent(speaker)).x + 58f;
-        float tabX = line.player ? box.x + 44f : box.xMax - 44f - tabWidth;
+        float tabWidth = Mathf.Min(width - 28f, dialogueNameStyle.CalcSize(new GUIContent(speaker)).x + 58f);
+        float tabX = line.player ? box.x + 14f : box.xMax - 14f - tabWidth;
         Rect tab = new Rect(tabX, box.y - 34f, tabWidth, 38f);
         GUI.Box(tab, GUIContent.none, dlgTabStyle);
         GUI.color = UiAccent;
         GUI.DrawTexture(new Rect(tab.x + 16f, tab.y + 13f, 8f, 8f), Texture2D.whiteTexture);
         GUI.color = Color.white;
-        GUI.Label(new Rect(tab.x + 34f, tab.y, tabWidth - 40f, 34f), speaker, dialogueNameStyle);
+        IndustrialUiArt.Label(new Rect(tab.x + 34f, tab.y, tabWidth - 40f, 34f), speaker, dialogueNameStyle);
 
         const float inset = 46f;
         float textWidth = width - inset * 2f;
-        GUI.Label(new Rect(box.x + inset, frame.y + 14f, textWidth, frameHeight - 24f), line.text, dialogueTextStyle);
+        if (lastScrolledLine != dialogueLineIndex) { dialogueTextScroll = Vector2.zero; lastScrolledLine = dialogueLineIndex; }
+        float available = Mathf.Max(20f, frameHeight - 28f);
+        float needed = dialogueTextStyle.CalcHeight(new GUIContent(line.text), Mathf.Max(40f,textWidth - 18f));
+        Rect textView = new Rect(box.x + inset, frame.y + 11f, Mathf.Max(40,textWidth), available);
+        bool overflow = needed > available;
+        if (overflow)
+        {
+            dialogueTextScroll = GUI.BeginScrollView(textView, dialogueTextScroll, new Rect(0,0,textView.width-18,needed+6));
+            IndustrialUiArt.Label(new Rect(0,0,textView.width-20,needed+3),line.text,dialogueTextStyle);
+            GUI.EndScrollView();
+        }
+        else IndustrialUiArt.Label(textView,line.text,dialogueTextStyle);
 
         if (!lastLine)
         {
@@ -1063,7 +1108,8 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
             bool key = Event.current.type == EventType.KeyDown &&
                 (Event.current.keyCode == KeyCode.Space || Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter);
             if (key) Event.current.Use();
-            bool clicked = GUI.Button(frame, GUIContent.none, GUIStyle.none);
+            Rect continueHit = overflow ? new Rect(frame.xMax-48f,frame.yMax-34f,42f,28f) : frame;
+            bool clicked = GUI.Button(continueHit, GUIContent.none, GUIStyle.none);
             float bob = Mathf.Sin(Time.unscaledTime * 5f) * 3f;
             GUI.DrawTexture(new Rect(frame.xMax - 40f, frame.yMax - 34f + bob, 18f, 15f), dlgArrowTex);
             if (clicked || key) dialogueLineIndex++;
@@ -1091,7 +1137,12 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
                 if (OptionRow(firstOption, "Bakım raporunu teslim et.")) DeliverReport();
                 break;
             default:
-                if (OptionRow(firstOption, "Tamam.")) dialogueOpen = false;
+                if (observationChoice != null)
+                {
+                    if (OptionRow(firstOption, observationChoiceText)) observationChoice.Invoke();
+                    else if (OptionRow(secondOption, "Şimdilik değil.")) { dialogueOpen = false; observationChoice = null; }
+                }
+                else if (OptionRow(firstOption, "Tamam.")) dialogueOpen = false;
                 break;
         }
     }
@@ -1152,12 +1203,12 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         Rect box = new Rect((Screen.width - width) * .5f, (Screen.height - height) * .5f, width, height);
         GUI.color = Color.white;
         GUI.DrawTexture(box, panelTexture);
-        GUI.Label(new Rect(box.x + 24f, box.y + 18f, width - 48f, 26f), "ŞİFRELİ DOLAP", titleStyle);
-        GUI.Label(new Rect(box.x + 24f, box.y + 50f, width - 48f, 38f), codeKnown ? "Dört haneli kodu gir." : "Kodu teknisyenden öğrenmelisin.", bodyStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 24f, box.y + 18f, width - 48f, 26f), "ŞİFRELİ DOLAP", titleStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 24f, box.y + 50f, width - 48f, 38f), codeKnown ? "Dört haneli kodu gir." : "Kodu teknisyenden öğrenmelisin.", bodyStyle);
         string visiblePin = new string('•', pinInput.Length).PadRight(4, '—');
-        GUI.Label(new Rect(box.x + 24f, box.y + 90f, width - 48f, 36f), visiblePin, titleStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 24f, box.y + 90f, width - 48f, 36f), visiblePin, titleStyle);
         if (!string.IsNullOrEmpty(pinMessage))
-            GUI.Label(new Rect(box.x + 24f, box.y + 116f, width - 48f, 24f), pinMessage, bodyStyle);
+            IndustrialUiArt.Label(new Rect(box.x + 24f, box.y + 116f, width - 48f, 24f), pinMessage, bodyStyle);
         float cell = 64f, gap = 8f, startX = box.x + (width - (cell * 3f + gap * 2f)) * .5f, startY = box.y + 148f;
         for (int number = 1; number <= 9; number++)
         {
@@ -1205,6 +1256,14 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
 
     private void PushNotice(NoticeKind kind, string title, string text, float duration)
     {
+        var level = FactoryInvestigationLevel.Instance;
+        if (investigationOnly && level != null && level.UsesChapterOneNotebook)
+        {
+            if (kind == NoticeKind.Info) level.ShowToast(text, duration);
+            else level.RecordNotebookNotice(title, text);
+            return;
+        }
+
         var notice = new Notice { kind = kind, title = title, text = text, duration = duration };
         if (hasNotice && currentNotice.kind == notice.kind && currentNotice.text == text) { noticeAge = 0f; return; }
         // A new hint replaces an old hint straight away; quest notices wait their turn.
@@ -1252,7 +1311,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         if (check) GUI.DrawTexture(new Rect(tab.x + 12f, tab.y + 8f, 18f, 18f), dlgCheckTex);
         else GUI.DrawTexture(new Rect(tab.x + 16f, tab.y + 13f, 8f, 8f), Texture2D.whiteTexture);
         GUI.color = previous;
-        GUI.Label(new Rect(tab.x + (check ? 38f : 34f), tab.y, tabWidth - 40f, 34f), title, dialogueNameStyle);
+        IndustrialUiArt.Label(new Rect(tab.x + (check ? 38f : 34f), tab.y, tabWidth - 40f, 34f), title, dialogueNameStyle);
     }
 
     private void DrawNotice()
@@ -1272,7 +1331,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         GUI.color = new Color(1f, 1f, 1f, fade);
         DrawTitledPanel(box, currentNotice.title, accent, success);
         GUI.color = new Color(1f, 1f, 1f, fade);
-        GUI.Label(new Rect(box.x + 22f, box.y + 14f, width - 44f, textHeight), currentNotice.text, noticeTextStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 22f, box.y + 14f, width - 44f, textHeight), currentNotice.text, noticeTextStyle);
         GUI.color = Color.white;
     }
 
@@ -1304,11 +1363,11 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
         Rect box = new Rect(Screen.width - width - 16f, 56f, width, textHeight + detailHeight + 28f);
         GUI.color = Color.white;
         DrawTitledPanel(box, "GÖREV", UiAmber, false);
-        GUI.Label(new Rect(box.x + 22f, box.y + 14f, width - 44f, textHeight), objective, noticeTextStyle);
+        IndustrialUiArt.Label(new Rect(box.x + 22f, box.y + 14f, width - 44f, textHeight), objective, noticeTextStyle);
         if (detail != null)
         {
             GUI.color = new Color32(0x9A, 0xA6, 0xBA, 255);
-            GUI.Label(new Rect(box.x + 22f, box.y + 14f + textHeight, width - 44f, 22f), detail, slotCaptionStyle2);
+            IndustrialUiArt.Label(new Rect(box.x + 22f, box.y + 14f + textHeight, width - 44f, 22f), detail, slotCaptionStyle2);
             GUI.color = Color.white;
         }
     }

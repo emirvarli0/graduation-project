@@ -9,11 +9,16 @@ public sealed class InvestigationPlayerController : MonoBehaviour
 {
     public Camera sceneCamera;
     public FactoryInvestigationLevel level;
+    public const float WalkSpeed = 3.4f;
     private NavMeshAgent agent;
     private InvestigationSpot pending;
+    private Vector3 pendingArrival;
+    private GoatWorkerVisualMotion visualMotion;
+    public bool InteractionAnimating => visualMotion != null && visualMotion.InteractionAnimating;
     private ClickDestinationIndicator indicator;
     public InvestigationSpot Hovered { get; private set; }
     public NavMeshAgent Agent => agent != null ? agent : GetComponent<NavMeshAgent>();
+    public bool IsApproaching(InvestigationSpot spot) => spot != null && pending == spot;
     public int ReceivedClickCount { get; private set; }
     public string LastClickDiagnosis { get; private set; }
 
@@ -32,6 +37,8 @@ public sealed class InvestigationPlayerController : MonoBehaviour
     private void Awake()
     {
         agent = GetComponent<NavMeshAgent>();
+        agent.speed = WalkSpeed; agent.acceleration = 12f; agent.angularSpeed = 330f;
+        visualMotion = GetComponentInChildren<GoatWorkerVisualMotion>(true);
         indicator = GetComponent<ClickDestinationIndicator>();
         if (indicator == null) indicator = gameObject.AddComponent<ClickDestinationIndicator>();
         if (sceneCamera == null) sceneCamera = Camera.main;
@@ -39,7 +46,7 @@ public sealed class InvestigationPlayerController : MonoBehaviour
 
     private void Update()
     {
-        if (!InvestigationInput.HasPointer || level == null || sceneCamera == null) return;
+        if (!InvestigationInput.HasPointer || level == null || sceneCamera == null || InteractionAnimating) return;
         if (InvestigationInput.LeftPressed) { ReceivedClickCount++; LastClickDiagnosis = DescribePointer(); }
         Hovered = null;
         if (!level.BlocksWorldInput)
@@ -55,11 +62,16 @@ public sealed class InvestigationPlayerController : MonoBehaviour
         }
         if (pending == null || !agent.isOnNavMesh || agent.pathPending) return;
         if (agent.hasPath && agent.remainingDistance > 0.65f) return;
-        Vector3 point = pending.approach != null ? pending.approach.position : pending.transform.position;
+        Vector3 point = pendingArrival;
         if (Vector3.Distance(transform.position, point) > 1.4f) return;
+        var routine = pending.GetComponent<InvestigationNpcRoutine>();
+        if (routine != null && !routine.ReadyForDialogue) return;
         var completed = pending;
         pending = null;
         Stop();
+        if (routine != null) routine.BeginDialogue();
+        string selected = FactoryAdventureSystem.Instance != null ? FactoryAdventureSystem.Instance.SelectedItem : null;
+        if (visualMotion != null && visualMotion.BeginInteraction(completed, selected, completed.Interact)) return;
         completed.Interact();
     }
 
@@ -85,7 +97,8 @@ public sealed class InvestigationPlayerController : MonoBehaviour
 
     public bool WalkTo(Vector3 point)
     {
-        pending = null;
+        if (level.ChapterMenu != null && level.ChapterMenu.IsExteriorPoint(point)) return level.ChapterMenu.RequestExit();
+        CancelPendingInteraction();
         if (!Agent.isOnNavMesh || !NavMesh.SamplePosition(point, out var hit, 1.2f, agent.areaMask)) return false;
         var path = new NavMeshPath();
         if (!agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)
@@ -102,14 +115,54 @@ public sealed class InvestigationPlayerController : MonoBehaviour
     public bool Approach(InvestigationSpot spot)
     {
         if (spot == null) return false;
-        if (!WalkTo(spot.approach != null ? spot.approach.position : spot.transform.position)) return false;
+        CancelPendingInteraction();
+
+        var routine = spot.GetComponent<InvestigationNpcRoutine>();
+        if (routine != null && !routine.BeginApproach(this))
+        {
+            Stop();
+            return false;
+        }
+
+        Vector3 destination = spot.approach != null ? spot.approach.position : spot.transform.position;
+        if (level.UsesChapterOneNotebook && routine == null && spot.kind != InvestigationSpot.SpotKind.Stairs && spot.kind != InvestigationSpot.SpotKind.Exit)
+            destination = CloserApproach(spot, destination);
+        if (!WalkTo(destination))
+        {
+            if (routine != null) routine.CancelApproach();
+            return false;
+        }
+
         pending = spot;
+        pendingArrival = destination;
         return true;
+    }
+
+    private Vector3 CloserApproach(InvestigationSpot spot, Vector3 authored)
+    {
+        if(!Agent.isOnNavMesh)return authored;
+        Vector3 centre=spot.transform.position;centre.y=authored.y;
+        Vector3 toward=authored-centre;toward.y=0;
+        if(toward.magnitude<1.35f)return authored;
+        Vector3 desired=centre+toward.normalized*1.05f;
+        if(!NavMesh.SamplePosition(desired,out NavMeshHit hit,.75f,Agent.areaMask)||Vector3.Distance(hit.position,authored)>1.30f||
+            Mathf.Abs(hit.position.y-authored.y)>.4f)return authored;
+        var path=new NavMeshPath();
+        return Agent.CalculatePath(hit.position,path)&&path.status==NavMeshPathStatus.PathComplete?hit.position:authored;
+    }
+    private void CancelPendingInteraction()
+    {
+        if (pending != null)
+        {
+            var routine = pending.GetComponent<InvestigationNpcRoutine>();
+            if (routine != null) routine.CancelApproach();
+        }
+        pending = null;
     }
 
     public void Stop()
     {
-        pending = null;
+        CancelPendingInteraction();
         if (Agent.isOnNavMesh) { agent.isStopped = true; agent.ResetPath(); }
     }
 }

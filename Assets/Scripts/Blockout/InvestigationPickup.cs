@@ -16,6 +16,7 @@ public sealed class InvestigationPickup : MonoBehaviour
         level.player.Stop();
         if (Taken) { inventory.ShowObservation(spot.title, emptyText, true); return; }
         Taken = true;
+        FactoryWorldItems.Instance?.Refresh();
         foreach (var item in items) inventory.AddInvestigationDocument(item);
         level.RecordEvidence(spot.evidenceId, spot.title, spot.description);
         inventory.ShowObservation(spot.title, pickupText, true);

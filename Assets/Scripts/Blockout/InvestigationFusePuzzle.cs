@@ -10,6 +10,7 @@ public sealed class InvestigationFusePuzzle : InvestigationPuzzlePanel
     private static readonly bool[] Start = { false, false, true, true, true, false };
 
     private readonly bool[] on = (bool[])Start.Clone();
+    private float dialLoad = 100f, dialVelocity;
     public bool IsOn(int line) => on[line];
     public int Total
     {
@@ -33,9 +34,11 @@ public sealed class InvestigationFusePuzzle : InvestigationPuzzlePanel
         if (!on[line] && Total + Loads[line] > Limit)
         {
             feedback = "Çat! Ana sigorta atacaktı; şalter geri düştü.";
+            PlayMechanicCue(MechanicCue.Spark);
             return false;
         }
         on[line] = !on[line];
+        PlayMechanicCue(MechanicCue.Click);
         feedback = "";
         if (on[Line3] && on[0] && on[1] && Total == Limit) Solve();
         return true;
@@ -52,15 +55,32 @@ public sealed class InvestigationFusePuzzle : InvestigationPuzzlePanel
 
     protected override bool DrawPuzzle(Rect area)
     {
-        GUI.Label(new Rect(area.x, area.y + 6, area.width, 26), "AMPERMETRE:  " + Total + " / " + Limit + " A", body);
-        for (int i = 0; i < on.Length; i++)
+        float gaugeWidth = Mathf.Min(170, area.width * .25f);
+        float gaugeSize = Mathf.Min(gaugeWidth - 8, area.height * .54f);
+        IndustrialUiArt.Label(new Rect(area.x, area.y, gaugeWidth, 24), "ANA BESLEME / 100 A", body);
+        if (Event.current.type == EventType.Repaint) dialLoad = Mathf.SmoothDamp(dialLoad, Total, ref dialVelocity, .17f, Mathf.Infinity, Time.unscaledDeltaTime);
+        IndustrialPuzzleUi.Gauge(new Rect(area.x + (gaugeWidth - gaugeSize) / 2, area.y + 25, gaugeSize, gaugeSize),
+            Total, 120, "A", button, dialLoad);
+        Rect sealedBox = new Rect(area.x + 5, area.y + 31 + gaugeSize, gaugeWidth - 10, Mathf.Max(44, area.height - gaugeSize - 62));
+        IndustrialPuzzleUi.Switch(new Rect(sealedBox.x + 8, sealedBox.y, sealedBox.width - 16, Mathf.Min(54, sealedBox.height)), true, true);
+        IndustrialUiArt.Label(new Rect(sealedBox.x, sealedBox.y + Mathf.Min(54, sealedBox.height) + 2, sealedBox.width, 40),
+            "MÜHÜRLÜ MERKEZ · 70 A", body);
+
+        float x0 = area.x + gaugeWidth + 12, rightWidth = area.width - gaugeWidth - 12;
+        float column = rightWidth / 3f, row = area.height / 2f;
+        for (int line = 0; line < on.Length; line++)
         {
-            float x = area.x + (i % 2) * (area.width / 2), y = area.y + 38 + (i / 2) * 44;
-            if (GUI.Button(new Rect(x, y, area.width / 2 - 8, 38), Names[i] + "  (" + Loads[i] + " A)  —  " + (on[i] ? "AÇIK" : "kapalı"), button)) { Toggle(i); if (Solved) return false; }
+            float x = x0 + (line % 3) * column, y = area.y + (line / 3) * row;
+            IndustrialUiArt.Label(new Rect(x + 4, y, column - 8, 40), Names[line] + "\n" + Loads[line] + " A", body);
+            Rect toggle = new Rect(x + 8, y + 42, column - 16, Mathf.Min(79, row - 69));
+            IndustrialPuzzleUi.Switch(toggle, on[line], false);
+            IndustrialUiArt.Label(new Rect(toggle.x, toggle.yMax + 2, toggle.width, 22), on[line] ? "AÇIK" : "KAPALI", body);
+            if (GUI.Button(toggle, GUIContent.none, GUIStyle.none))
+            {
+                Toggle(line);
+                if (Solved) return false;
+            }
         }
-        GUI.enabled = false;
-        GUI.Button(new Rect(area.x, area.y + 176, area.width, 38), "[MÜHÜRLÜ]  BÖLÜM 0 – MERKEZ  (" + CentralLoad + " A)  —  AÇIK", button);
-        GUI.enabled = true;
         return true;
     }
 }

@@ -1,0 +1,120 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5402600322219057416
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9124663316034969498}
+  m_Layer: 0
+  m_Name: SinkStation
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &9124663316034969498
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5402600322219057416}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4971606981015889896}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &4860522302190682115
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 9124663316034969498}
+    m_Modifications:
+    - target: {fileID: -8943286453756767809, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: fc3714ef0e2904b4eb712e2416223d7c, type: 2}
+    - target: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.00000004371139
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8459401090250173149, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 6e1c194b2a42a9e4c95c393d31bbc8ad, type: 2}
+    - target: {fileID: -463074771697323141, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 09669ab070b5d384f8c0654eeb74cfb9, type: 2}
+    - target: {fileID: 56178333473652439, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 899354e55b9c3ac44ad8175031419c60, type: 2}
+    - target: {fileID: 919132149155446097, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: m_Name
+      value: SinkStation
+      objectReference: {fileID: 0}
+    - target: {fileID: 7067677840077880934, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: dc2683d6a81a81a4bacc7afb87ad66c2, type: 2}
+    - target: {fileID: 9126534304537078397, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: aaeeb5e5122e98a46a765bf330b5339d, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+--- !u!4 &4971606981015889896 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 93db02cd50c94294a984af1e6f7b4858, type: 3}
+  m_PrefabInstance: {fileID: 4860522302190682115}
+  m_PrefabAsset: {fileID: 0}

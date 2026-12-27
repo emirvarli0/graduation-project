@@ -1,0 +1,257 @@
+[
+  {
+    "name": "CanteenTable1",
+    "parts": 17,
+    "polygons": 1906
+  },
+  {
+    "name": "CanteenTable2",
+    "parts": 16,
+    "polygons": 1720
+  },
+  {
+    "name": "CanteenTable3",
+    "parts": 17,
+    "polygons": 1906
+  },
+  {
+    "name": "CanteenBench",
+    "parts": 6,
+    "polygons": 588
+  },
+  {
+    "name": "EntryDesk",
+    "parts": 23,
+    "polygons": 2362
+  },
+  {
+    "name": "ControlDesk",
+    "parts": 27,
+    "polygons": 2710
+  },
+  {
+    "name": "ArchiveDesk",
+    "parts": 24,
+    "polygons": 2416
+  },
+  {
+    "name": "NurseDesk",
+    "parts": 33,
+    "polygons": 3518
+  },
+  {
+    "name": "LabDesk",
+    "parts": 29,
+    "polygons": 3214
+  },
+  {
+    "name": "ShippingDesk",
+    "parts": 22,
+    "polygons": 2220
+  },
+  {
+    "name": "WorkshopBench",
+    "parts": 13,
+    "polygons": 1318
+  },
+  {
+    "name": "OrderDesk",
+    "parts": 21,
+    "polygons": 2122
+  },
+  {
+    "name": "CanteenCounter",
+    "parts": 8,
+    "polygons": 784
+  },
+  {
+    "name": "Samovar",
+    "parts": 9,
+    "polygons": 1400
+  },
+  {
+    "name": "Turnstile",
+    "parts": 7,
+    "polygons": 730
+  },
+  {
+    "name": "OfficeDesk",
+    "parts": 28,
+    "polygons": 2788
+  },
+  {
+    "name": "OfficeChair",
+    "parts": 17,
+    "polygons": 1930
+  },
+  {
+    "name": "NurseChair",
+    "parts": 6,
+    "polygons": 652
+  },
+  {
+    "name": "ExamBed",
+    "parts": 10,
+    "polygons": 980
+  },
+  {
+    "name": "CompactBoiler",
+    "parts": 21,
+    "polygons": 3130
+  },
+  {
+    "name": "BoilerPanel",
+    "parts": 17,
+    "polygons": 2116
+  },
+  {
+    "name": "WarehouseRack",
+    "parts": 29,
+    "polygons": 2842
+  },
+  {
+    "name": "PackedPallet",
+    "parts": 21,
+    "polygons": 2058
+  },
+  {
+    "name": "Locker",
+    "parts": 12,
+    "polygons": 1176
+  },
+  {
+    "name": "OfficeCabinet",
+    "parts": 9,
+    "polygons": 1058
+  },
+  {
+    "name": "MedicineCabinet",
+    "parts": 9,
+    "polygons": 930
+  },
+  {
+    "name": "ToolRack",
+    "parts": 15,
+    "polygons": 1682
+  },
+  {
+    "name": "Noticeboard",
+    "parts": 17,
+    "polygons": 1606
+  },
+  {
+    "name": "SinkStation",
+    "parts": 12,
+    "polygons": 1440
+  },
+  {
+    "name": "Toilet",
+    "parts": 5,
+    "polygons": 640
+  },
+  {
+    "name": "ShowerFrame",
+    "parts": 5,
+    "polygons": 578
+  },
+  {
+    "name": "MemorialGrave",
+    "parts": 4,
+    "polygons": 381
+  },
+  {
+    "name": "MemorialEarth",
+    "parts": 1,
+    "polygons": 144
+  },
+  {
+    "name": "MemorialTree",
+    "parts": 2,
+    "polygons": 8677
+  },
+  {
+    "name": "MemorialGrass",
+    "parts": 9,
+    "polygons": 54
+  },
+  {
+    "name": "MemorialFern",
+    "parts": 63,
+    "polygons": 234
+  },
+  {
+    "name": "MemorialFlowers",
+    "parts": 30,
+    "polygons": 540
+  },
+  {
+    "name": "MemorialPuddle",
+    "parts": 1,
+    "polygons": 48
+  },
+  {
+    "name": "MemorialGround",
+    "parts": 1,
+    "polygons": 576
+  },
+  {
+    "name": "MemorialTrail",
+    "parts": 1,
+    "polygons": 105
+  },
+  {
+    "name": "EntrancePortal",
+    "parts": 21,
+    "polygons": 2122
+  },
+  {
+    "name": "EntranceYard",
+    "parts": 21,
+    "polygons": 2070
+  },
+  {
+    "name": "MemorialHardHat",
+    "parts": 8,
+    "polygons": 853
+  },
+  {
+    "name": "MemorialGrip",
+    "parts": 2,
+    "polygons": 1550
+  },
+  {
+    "name": "MemorialRestHand",
+    "parts": 1,
+    "polygons": 1558
+  },
+  {
+    "name": "MemorialCoat",
+    "parts": 9,
+    "polygons": 2636
+  },
+  {
+    "name": "MemorialHat",
+    "parts": 3,
+    "polygons": 640
+  },
+  {
+    "name": "MemorialUmbrella",
+    "parts": 43,
+    "polygons": 518
+  },
+  {
+    "name": "PuzzleGear",
+    "parts": 16,
+    "polygons": 1718
+  },
+  {
+    "name": "PuzzleValve",
+    "parts": 7,
+    "polygons": 792
+  },
+  {
+    "name": "PuzzleBreaker",
+    "parts": 4,
+    "polygons": 392
+  }
+]

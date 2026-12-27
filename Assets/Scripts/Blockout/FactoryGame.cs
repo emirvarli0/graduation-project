@@ -128,6 +128,7 @@ public sealed class FactoryGame : MonoBehaviour
 
     private void OnGUI()
     {
+        if (FactoryInvestigationLevel.Instance != null && FactoryInvestigationLevel.Instance.ChapterMenu != null && FactoryInvestigationLevel.Instance.ChapterMenu.BlocksGame) return;
         if (titleStyle == null)
         {
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, normal = { textColor = new Color(.91f,.87f,.73f) } };
@@ -143,7 +144,7 @@ public sealed class FactoryGame : MonoBehaviour
         GUI.color = new Color(.075f,.095f,.105f,.97f);
         GUI.DrawTexture(box, lineTexture);
         GUI.color = Color.white;
-        GUI.Label(new Rect(box.x+26,box.y+20,width-100,36),
+        IndustrialUiArt.Label(new Rect(box.x+26,box.y+20,width-100,36),
             panel == Panel.Locker ? "DOLAP" : panel == Panel.Note ? "VARDİYA NOTU" : "BESLEME DEVRESİ",titleStyle);
         if (GUI.Button(new Rect(box.x+width-54,box.y+20,30,30),"×")) panel = Panel.None;
         if (panel == Panel.Locker) DrawLocker(box);
@@ -161,7 +162,7 @@ public sealed class FactoryGame : MonoBehaviour
             {
                 Rect key = new Rect(point.x + 24f, Screen.height - point.y - 9f, 18f, 18f);
                 GUI.color = new Color(.07f,.09f,.10f,.94f); GUI.DrawTexture(key,lineTexture);
-                GUI.color = Color.white; GUI.Label(key,"E",promptStyle);
+                GUI.color = Color.white; IndustrialUiArt.Label(key,"E",promptStyle);
             }
         }
         if (!IsNearRepair()) return;
@@ -201,7 +202,7 @@ public sealed class FactoryGame : MonoBehaviour
     private void DrawLocker(Rect box)
     {
         string contents = lockerHasWrench ? "İngiliz anahtarı" : "Boş";
-        GUI.Label(new Rect(box.x+30,box.y+92,box.width-60,35),contents,bodyStyle);
+        IndustrialUiArt.Label(new Rect(box.x+30,box.y+92,box.width-60,35),contents,bodyStyle);
         if (carryingWrench && GUI.Button(new Rect(box.x+30,box.y+150,155,38),"Bırak"))
         { carryingWrench=false; lockerHasWrench=true; }
         if (lockerHasWrench && GUI.Button(new Rect(box.x+30,box.y+150,155,38),"Al"))
@@ -210,7 +211,7 @@ public sealed class FactoryGame : MonoBehaviour
 
     private void DrawNote(Rect box)
     {
-        GUI.Label(new Rect(box.x+30,box.y+95,box.width-60,235),
+        IndustrialUiArt.Label(new Rect(box.x+30,box.y+95,box.width-60,235),
             "Vardiya 17 / Bakım\n\nPres besleme hattı kesildi. Üç uç yerinden çıkmış.\n\nHat: 1 — kırmızı, 2 — mavi, 3 — sarı.\n\nSağ kabindeki somun da gevşek.",bodyStyle);
     }
 
@@ -239,7 +240,7 @@ public sealed class FactoryGame : MonoBehaviour
             }
             GUI.color=Color.white;
         }
-        if (selectedWire>=0) GUI.Label(new Rect(box.x+30,box.y+330,box.width-60,28),"Seçili uç: "+(selectedWire+1),bodyStyle);
+        if (selectedWire>=0) IndustrialUiArt.Label(new Rect(box.x+30,box.y+330,box.width-60,28),"Seçili uç: "+(selectedWire+1),bodyStyle);
     }
 
     private void DrawRepairProgress()

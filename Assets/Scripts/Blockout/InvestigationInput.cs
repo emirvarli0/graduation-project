@@ -66,7 +66,8 @@ public static class InvestigationInput
 
     public static bool EscapePressed => KeyPressed(KeyCode.Escape, Key.Escape);
     public static bool MapPressed => KeyPressed(KeyCode.M, Key.M);
-    public static bool NotebookPressed => KeyPressed(KeyCode.Tab, Key.Tab);
+    public static bool HintPressed => KeyPressed(KeyCode.H, Key.H);
+    public static bool NotebookPressed => KeyPressed(KeyCode.Tab, Key.Tab) || KeyPressed(KeyCode.N, Key.N);
 
     private static bool KeyPressed(KeyCode legacy, Key modern)
     {

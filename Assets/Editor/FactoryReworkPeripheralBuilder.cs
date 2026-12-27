@@ -392,6 +392,7 @@ public static partial class FactoryInvestigationMapBuilder
         Prop(r,FurnitureGroup,"Muayene yatağı 01 / perde",10.5f,26.7f,g=>Bed(g,Vector3.zero));
         Prop(r,FurnitureGroup,"Muayene yatağı 02 / perde",16.2f,26.7f,g=>Bed(g,Vector3.zero));
         Prop(r,FurnitureGroup,"Hemşire kayıt masası",20.7f,23.5f,g=>Desk(g,Vector3.zero,true));
+        Prop(r,FurnitureGroup,"Hemşire sandalyesi",20.7f,20.55f,g=>Chair(g,Vector3.zero),180);
         Prop(r,FurnitureGroup,"İlaç ve malzeme dolabı",21.0f,29.5f,g=>Cabinet(g,Vector3.zero,true));
     }
 
@@ -432,8 +433,8 @@ public static partial class FactoryInvestigationMapBuilder
     {
         PlaceWorkbench(r,"01 / WO-17 iş emri masası",-14.5f,-27.4f,true);
         PlaceWorkbench(r,"02 / Mekanik montaj tezgâhı",-8.5f,-27.4f,false);
-        Prop(r,FurnitureGroup,"Takım rafı",-16.0f,-31.5f,g=>Shelf(g,Vector3.zero,4));
-        Prop(r,FurnitureGroup,"Yedek parça dolabı",-6.3f,-31.5f,g=>Cabinet(g,Vector3.zero,false));
+        Prop(r,FurnitureGroup,"Takım rafı",-16.0f,-31.5f,g=>Shelf(g,Vector3.zero,4),180);
+        Prop(r,FurnitureGroup,"Yedek parça dolabı",-6.3f,-31.5f,g=>Cabinet(g,Vector3.zero,false),180);
         Prop(r,EquipmentGroup,"Bakım not panosu",-11.5f,-32.7f,g=>Noticeboard(g,new Vector3(0,2.5f,0)),180);
         MoveInteraction(r,"work-order",null,new Vector3(-14.5f,1.55f,-27.4f),new Vector3(-14.5f,0,-25.0f));
     }

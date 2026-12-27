@@ -37,7 +37,7 @@ public sealed class FactoryMaintenanceInvestigation : MonoBehaviour
         if (gateLink != null) gateLink.activated = false;
         if (gateLeaf != null) gateLeaf.SetActive(true);
         if (runningLight != null) runningLight.enabled = false;
-        level.ShowToast("Vardiya başladı. Bakım atölyesinde iş emrin hazır.", 6);
+        if (!level.UsesChapterOneNotebook) level.ShowToast("Vardiya başladı. Bakım atölyesinde iş emrin hazır.", 6);
     }
 
     public void Interact(InvestigationSpot spot)
@@ -78,9 +78,17 @@ public sealed class FactoryMaintenanceInvestigation : MonoBehaviour
             case Action.TechnicalArrival:
                 if (WorkCompleted) ShowArrival(); break;
             case Action.Worker:
-                inventory.ShowObservation(spot, HasOrder ? "Gece vardiyasında P-03 durdu. Saat 22.10'da alarm verildi. Ardından bize kaza olduğunu söylediler.\n\nÖlen arkadaşımızın dolabı hâlâ boşaltılmadı." : "Yeni vardiyaya mı geldin? Teknisyen iş emrini bakım atölyesinde bekletiyor."); break;
+                var identity = spot.GetComponent<InvestigationNpcIdentity>();
+                if (level.UsesChapterOneNotebook && identity != null && identity.StableId == "NPC_MEDIC" && !HasOrder)
+                {
+                    inventory.ShowObservation(spot, "Ben Hemşire Nermin. Revir kayıtlarını şirketin prosedürlerine göre tutuyorum.");
+                    break;
+                }
+                inventory.ShowObservation(spot, HasOrder ? "Gece vardiyasında P-03 durdu. Saat 22.10'da alarm verildi. Ardından bize kaza olduğunu söylediler.\n\nÖlen arkadaşımızın dolabı hâlâ boşaltılmadı." : "Yeni vardiyaya mı geldin? Teknisyen iş emrini bakım atölyesinde bekletiyor.", true);
+                break;
             case Action.Supervisor:
-                inventory.ShowObservation(spot, ApprovalConfirmed ? "Bu onay teknik denetimden gelmiş. Vardiya emrini kapatıp teknik kata çık. B-17 kaydını orada sorgulayabilirsin." : "Hat durduğu için iş yetişmiyor. İş emrinin gerisi teknik denetimin kayıtlarında.\n\nOlay yerindeki kayıtları dikkatle oku."); break;
+                inventory.ShowObservation(spot, ApprovalConfirmed ? "Bu onay teknik denetimden gelmiş. Vardiya emrini kapatıp teknik kata çık. B-17 kaydını orada sorgulayabilirsin." : "Hat durduğu için iş yetişmiyor. İş emrinin gerisi teknik denetimin kayıtlarında.\n\nOlay yerindeki kayıtları dikkatle oku.", true);
+                break;
             default: Record(spot); inventory.ShowObservation(spot, spot.description); break;
         }
     }
@@ -166,14 +174,15 @@ public sealed class FactoryMaintenanceInvestigation : MonoBehaviour
 
     private void OnGUI()
     {
+        if (FactoryInvestigationLevel.Instance != null && FactoryInvestigationLevel.Instance.ChapterMenu != null && FactoryInvestigationLevel.Instance.ChapterMenu.BlocksGame) return;
         Styles();
         if (page == Page.None)
         {
-            if (!FactoryAdventureSystem.PanelOpen && !level.PanelOpen)
+            if (!level.UsesChapterOneNotebook && !FactoryAdventureSystem.PanelOpen && !level.PanelOpen)
             {
                 Rect hud = new Rect(Screen.width - 310, 8, 300, 100);
-                GUI.DrawTexture(hud, panel); GUI.Label(new Rect(hud.x+10,hud.y+5,280,22), "VARDİYA / " + (WorkCompleted ? "TAMAMLANDI" : "İŞ EMRİ"), small);
-                GUI.Label(new Rect(hud.x+10,hud.y+28,280,67), Objective, body);
+                GUI.DrawTexture(hud, panel); IndustrialUiArt.Label(new Rect(hud.x+10,hud.y+5,280,22), "VARDİYA / " + (WorkCompleted ? "TAMAMLANDI" : "İŞ EMRİ"), small);
+                IndustrialUiArt.Label(new Rect(hud.x+10,hud.y+28,280,67), Objective, body);
             }
             return;
         }
@@ -182,9 +191,9 @@ public sealed class FactoryMaintenanceInvestigation : MonoBehaviour
         GUI.DrawTexture(r,panel);
         float x=r.x+24, y=r.y+18, width=r.width-48;
         string title = page == Page.Station ? "KONTROL / MAKİNE SİCİLİ" : page == Page.Archive ? "ARŞİV / REVİZYON KARŞILAŞTIRMASI" : page == Page.Repair ? "P-03 / BAKIM İŞ EMRİ" : "SESSİZLİĞİN ÇARKLARI";
-        GUI.Label(new Rect(x,y,width,42), title, heading);
+        IndustrialUiArt.Label(new Rect(x,y,width,42), title, heading);
         string context = page == Page.Station ? "Olay yerinde DS-18 okundu. İş emri yeni parça DS-47 diyor. Hangi istasyon eski seri numarasıyla eşleşiyor?" : page == Page.Archive ? "Olay 22.10'da P-03'te gerçekleşti. Hangi revizyon olaydan sonra aynı istasyonun bakım formunu değiştirdi?" : page == Page.Repair ? "P-03 doğrulandı. B-17 onay kaydı envanterde. Sıkışmayı gider, muhafazayı kontrol et ve iş emrini güvenli test durumunda kapat." : "ÜRETİM KATI TAMAMLANDI\n\nTeknik denetim B-17 onayı ölümden sonra verilmiş. Yeni hedef: kaydı değiştiren kişiyi veya birimi belirle. Sonraki aşamada yönetimin verdiği değişiklik emrinin izini sür.";
-        GUI.Label(new Rect(x,y+55,width,page == Page.Complete ? h-110 : 90),context,body);
+        IndustrialUiArt.Label(new Rect(x,y+55,width,page == Page.Complete ? h-110 : 90),context,body);
         float optionY=y+150;
         if (page == Page.Station)
         {
@@ -208,7 +217,7 @@ public sealed class FactoryMaintenanceInvestigation : MonoBehaviour
         }
         if (page != Page.None && page != Page.Complete)
         {
-            GUI.Label(new Rect(x, r.yMax-115,width,65),feedback,warning);
+            IndustrialUiArt.Label(new Rect(x, r.yMax-115,width,65),feedback,warning);
             if (GUI.Button(new Rect(x,r.yMax-46,190,34),"Geri / tekrar incele",button)) CloseChoice();
         }
     }

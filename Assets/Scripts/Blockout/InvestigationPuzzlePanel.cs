@@ -32,6 +32,8 @@ public abstract class InvestigationPuzzlePanel : MonoBehaviour
     protected abstract bool DrawPuzzle(Rect area);
     protected abstract void ResetPieces();
     protected virtual bool CanReset => true;
+    /// <summary>Puzzles with a modelled stage show sparks and steam on the model itself.</summary>
+    protected virtual bool DrawsOwnFaults => false;
 
     public virtual void Open(FactoryInvestigationLevel level, FactoryAdventureSystem inventory)
     {
@@ -181,7 +183,7 @@ public abstract class InvestigationPuzzlePanel : MonoBehaviour
         float x = r.x + 24, width = r.width - 48;
         Rect work = new Rect(x, r.y + 109, width, Mathf.Max(110, r.height - 231));
         if (!DrawPuzzle(work)) return;
-        DrawMechanicFault(r, work);
+        if (!DrawsOwnFaults) DrawMechanicFault(r, work);
 
         bool showHint = hintShown || Time.unscaledTime - openedAt > 60f;
         IndustrialUiArt.Label(new Rect(x, r.yMax - 117, width, 32), feedback, body);

@@ -32,6 +32,11 @@ public sealed class InvestigationNpcRig
     private float phase, gait, workBlend, talkBlend, turnBlend, previousYaw;
     private readonly bool memorialPose;
     private bool positionKnown;
+    // In-place turns: each foot keeps its world heading until it takes its own step.
+    private const float FootTwistLimit = 24f, FootStepTime = .26f;
+    private float leftFootYaw, rightFootYaw, footStepFrom, footStepTime, settleTime;
+    private int steppingFoot;
+    private float lookLead, lookLeadVelocity;
     private Activity activeActivity;
     private GameObject workProp, secondaryProp;
 
@@ -212,6 +217,9 @@ public sealed class InvestigationNpcRig
         // The visible carapace and its ink contour ride together on the torso.
         if (role == "NPC_TECHNICIAN" && vertex.z > .12f && y > .54f && y < 1.49f && x < .43f)
             return Weights(Joint.Chest, 1f, Joint.Pelvis, 0f);
+        // Tails hang from the hips; leg weights would fling them about with every step.
+        if ((role == "NPC_MEDIC" || role == "NPC_SUPERVISOR") && vertex.z > .125f && x < .15f && y > (role == "NPC_MEDIC" ? .55f : .70f) && y < anatomy.hip + .03f)
+            return Weights(Joint.Pelvis, 1f, Joint.Chest, 0f);
         bool left = vertex.x < 0f;
         Joint hip = left ? Joint.LeftHip : Joint.RightHip;
         Joint knee = left ? Joint.LeftKnee : Joint.RightKnee;
@@ -328,7 +336,7 @@ public sealed class InvestigationNpcRig
         if (collider != null) { collider.enabled = false; Object.Destroy(collider); }
     }
 
-    public void Pose(Vector3 worldPosition, Activity activity, bool talking, float seated, float crouched, float dt)
+    public void Pose(Vector3 worldPosition, Activity activity, bool talking, float seated, float crouched, float dt, float turnRemaining = 0f)
     {
         if (model == null || dt <= 0f) return;
         Vector3 displacement = worldPosition - previousPosition;
@@ -336,6 +344,7 @@ public sealed class InvestigationNpcRig
         float distance = positionKnown && displacement.magnitude < 1.3f ? displacement.magnitude : 0f;
         float yaw = model.eulerAngles.y;
         float yawStep = positionKnown ? Mathf.DeltaAngle(previousYaw,yaw) : 0f;
+        if (!positionKnown) leftFootYaw = rightFootYaw = yaw;
         previousYaw = yaw;
         previousPosition = worldPosition;
         positionKnown = true;
@@ -343,11 +352,15 @@ public sealed class InvestigationNpcRig
         float standing = 1f - Mathf.Max(seated, crouched);
         turnBlend = Mathf.MoveTowards(turnBlend, Mathf.Clamp01((Mathf.Abs(yawStep)/dt-20f)/120f)*(1f-Mathf.Clamp01(speed/.9f))*standing,dt*4f);
         float walking = Mathf.Clamp01(speed / 1.15f)*standing;
-        gait = Mathf.MoveTowards(gait, Mathf.Max(walking,turnBlend*.28f), dt * 4f);
+        bool plantsFeet = role != "PLAYER";
+        gait = Mathf.MoveTowards(gait, plantsFeet ? walking : Mathf.Max(walking,turnBlend*.28f), dt * 4f);
+        if (plantsFeet) StepFeet(yaw, yawStep / dt, speed < .25f && standing > .9f, dt);
+        // The gaze leads, the shoulders follow, and the hips and feet arrive last.
+        lookLead = Mathf.SmoothDamp(lookLead, Mathf.Clamp(turnRemaining, -75f, 75f) * standing, ref lookLeadVelocity, .13f, Mathf.Infinity, dt);
         if (activity != Activity.None) activeActivity = activity;
         workBlend = Mathf.MoveTowards(workBlend, activity != Activity.None ? 1f : 0f, dt * 2.6f);
         talkBlend = Mathf.MoveTowards(talkBlend, talking && standing > .9f ? 1f : 0f, dt * 2.5f);
-        phase = Mathf.Repeat(phase + distance / anatomy.stride * Mathf.PI * 2f + Mathf.Abs(yawStep)*.045f*turnBlend, Mathf.PI * 2f);
+        phase = Mathf.Repeat(phase + distance / anatomy.stride * Mathf.PI * 2f + (plantsFeet ? 0f : Mathf.Abs(yawStep)*.045f*turnBlend), Mathf.PI * 2f);
         float t = Time.time + (role == "NPC_MEDIC" ? 1.7f : role == "NPC_TECHNICIAN" ? 3.4f : 0f);
         float idle = 1f - gait;
         float work = workBlend * idle;
@@ -365,9 +378,13 @@ public sealed class InvestigationNpcRig
         float pelvisDrop = (anatomy.hip - seatPelvis) * seated + crouchDrop * crouched;
         bones[(int)Joint.Pelvis].localPosition = pelvisRest + Vector3.up *
             (Mathf.Abs(step) * .027f * gait + Mathf.Sin(t * 1.9f) * .005f * idle - pelvisDrop);
-        Rotate(Joint.Pelvis, 1.5f * gait, step * 3f * gait + Mathf.Clamp(yawStep*1.3f,-5,5)*turnBlend, step * 1.6f * gait);
-        PoseLeg(Joint.LeftHip, Joint.LeftKnee, Joint.LeftFoot, phase, sitHip, seated, crouched);
-        PoseLeg(Joint.RightHip, Joint.RightKnee, Joint.RightFoot, phase + Mathf.PI, sitHip, seated, crouched);
+        Rotate(Joint.Pelvis, 1.5f * gait, step * 3f * gait + (plantsFeet ? 0f : Mathf.Clamp(yawStep*1.3f,-5,5)*turnBlend), step * 1.6f * gait);
+        float planted = plantsFeet ? (1f - gait) * standing : 0f;
+        float lift = Mathf.Sin(Mathf.Clamp01(footStepTime / FootStepTime) * Mathf.PI) * planted;
+        PoseLeg(Joint.LeftHip, Joint.LeftKnee, Joint.LeftFoot, phase, sitHip, seated, crouched,
+            Mathf.DeltaAngle(yaw, leftFootYaw) * planted, steppingFoot < 0 ? lift : 0f);
+        PoseLeg(Joint.RightHip, Joint.RightKnee, Joint.RightFoot, phase + Mathf.PI, sitHip, seated, crouched,
+            Mathf.DeltaAngle(yaw, rightFootYaw) * planted, steppingFoot > 0 ? lift : 0f);
 
         float gesture = Mathf.SmoothStep(0f, 1f, Mathf.Max(0f, Mathf.Sin(t * 1.15f)));
         float leftArm = 0, rightArm = 0, leftElbow = 0, rightElbow = 0, leftRoll = 0, rightRoll = 0;
@@ -395,10 +412,10 @@ public sealed class InvestigationNpcRig
                 headDown=18f;leftArm=22f;leftElbow=52f;rightArm=22f;rightElbow=40f;leftRoll=18f;rightRoll=-18f;break;
         }
 
-        Rotate(Joint.Chest, -2f * gait - chestLean * work - 10f * crouched, -step * 4f * gait, -step * 1.3f * gait);
-        Rotate(Joint.Neck, 1.5f * nod * idle - headDown * .35f * work, 2f * Mathf.Sin(t * .7f) * idle, 0f);
+        Rotate(Joint.Chest, -2f * gait - chestLean * work - 10f * crouched, -step * 4f * gait + lookLead * .2f, -step * 1.3f * gait);
+        Rotate(Joint.Neck, 1.5f * nod * idle - headDown * .35f * work, 2f * Mathf.Sin(t * .7f) * idle + lookLead * .2f, 0f);
         Rotate(Joint.Head, nod * (2f + talk * 4f) * idle - headDown * .65f * work,
-            3f * Mathf.Sin(t * 1.1f) * talk, 1.5f * nod * idle);
+            3f * Mathf.Sin(t * 1.1f) * talk + lookLead * .3f, 1.5f * nod * idle);
         Rotate(Joint.LeftArm, -step * anatomy.armSwing * gait + work * leftArm + talk * gesture * 12f, 0f, work * leftRoll);
         Rotate(Joint.RightArm, step * anatomy.armSwing * gait + work * rightArm, 0f, work * rightRoll);
         Rotate(Joint.LeftElbow, (6f + 7f * Mathf.Max(0f, -step)) * gait + work * leftElbow + talk * gesture * 20f, 0f, 0f);
@@ -420,13 +437,51 @@ public sealed class InvestigationNpcRig
         if (secondaryProp != null && secondaryProp.activeSelf != propVisible) secondaryProp.SetActive(propVisible);
     }
 
-    private void PoseLeg(Joint hip, Joint knee, Joint foot, float cycle, float sitHip, float seated, float crouched)
+    private void StepFeet(float bodyYaw, float yawRate, bool standingStill, float dt)
+    {
+        if (!standingStill)
+        {
+            steppingFoot = 0; footStepTime = 0f; settleTime = 0f;
+            leftFootYaw = Mathf.MoveTowardsAngle(leftFootYaw, bodyYaw, 300f * dt);
+            rightFootYaw = Mathf.MoveTowardsAngle(rightFootYaw, bodyYaw, 300f * dt);
+            return;
+        }
+        if (steppingFoot == 0)
+        {
+            float left = Mathf.Abs(Mathf.DeltaAngle(bodyYaw, leftFootYaw));
+            float right = Mathf.Abs(Mathf.DeltaAngle(bodyYaw, rightFootYaw));
+            float twist = Mathf.Max(left, right);
+            // Once the body has stopped, bring a slightly twisted foot back underneath it.
+            settleTime = Mathf.Abs(yawRate) < 8f && twist > 5f ? settleTime + dt : 0f;
+            if (twist > FootTwistLimit || settleTime > .12f)
+            {
+                steppingFoot = left >= right ? -1 : 1;
+                footStepFrom = steppingFoot < 0 ? leftFootYaw : rightFootYaw;
+                footStepTime = 0f; settleTime = 0f;
+            }
+        }
+        if (steppingFoot != 0)
+        {
+            footStepTime += dt;
+            float progress = Mathf.Clamp01(footStepTime / FootStepTime);
+            // Land slightly ahead of the turn so the foot does not need to move again at once.
+            float landing = bodyYaw + Mathf.Clamp(yawRate * .14f, -20f, 20f);
+            float heading = Mathf.LerpAngle(footStepFrom, landing, Mathf.SmoothStep(0f, 1f, progress));
+            if (steppingFoot < 0) leftFootYaw = heading; else rightFootYaw = heading;
+            if (progress >= 1f) { steppingFoot = 0; footStepTime = 0f; }
+        }
+        leftFootYaw = bodyYaw + Mathf.Clamp(Mathf.DeltaAngle(bodyYaw, leftFootYaw), -48f, 48f);
+        rightFootYaw = bodyYaw + Mathf.Clamp(Mathf.DeltaAngle(bodyYaw, rightFootYaw), -48f, 48f);
+    }
+
+    private void PoseLeg(Joint hip, Joint knee, Joint foot, float cycle, float sitHip, float seated, float crouched,
+        float twist, float lift)
     {
         float swing = Mathf.Sin(cycle);
         float bend = Mathf.Max(0f, Mathf.Sin(cycle + .7f));
-        float hipAngle = swing * anatomy.legSwing * gait + sitHip * seated + 48f * crouched;
-        float kneeAngle = -bend * 38f * gait - sitHip * seated - 96f * crouched;
-        Rotate(hip, hipAngle, 0f, 0f);
+        float hipAngle = swing * anatomy.legSwing * gait + sitHip * seated + 48f * crouched + 24f * lift;
+        float kneeAngle = -bend * 38f * gait - sitHip * seated - 96f * crouched - 46f * lift;
+        Rotate(hip, hipAngle, twist, 0f);
         Rotate(knee, kneeAngle, 0f, 0f);
         Rotate(foot, -hipAngle - kneeAngle + kneeAngle * .35f * gait, 0f, 0f);
     }

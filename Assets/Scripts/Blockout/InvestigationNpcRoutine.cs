@@ -35,6 +35,7 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
     private float workUntil, attentionUntil, nextAwareness, dialogueHoldUntil, resumeUntil;
     private float speed = 1.4f, movementSpeed, seatMotion, crouchMotion;
     private InvestigationNpcRig rig;
+    private float visualYaw, visualYawVelocity, bodyYawVelocity, turnRemaining;
     private Vector3 visualBasePosition;
     private Quaternion visualBaseRotation;
     private CapsuleCollider interactionCollider;
@@ -304,13 +305,56 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
             AnimateVisual(false, level.player.transform.position);
             return;
         }
-        Quaternion facing = Quaternion.LookRotation(direction.normalized, Vector3.up);
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, facing, 150f * Time.deltaTime);
-        float alignment = Quaternion.Angle(transform.rotation, facing);
-        float targetSpeed = alignment > 50f ? 0f : speed * Mathf.Clamp01(distance / .75f);
-        movementSpeed = Mathf.MoveTowards(movementSpeed, targetSpeed, Time.deltaTime * 2.8f);
-        if (alignment < 50f) transform.position = Vector3.MoveTowards(transform.position, target, movementSpeed * Time.deltaTime);
-        AnimateVisual(true, transform.position + transform.forward);
+        FoldVisualYaw();
+        turnRemaining = TurnAlongPath(transform, pathCorners, currentCorner, ref bodyYawVelocity);
+        movementSpeed = Mathf.MoveTowards(movementSpeed,
+            PathSpeed(speed, turnRemaining, distance, currentCorner == pathCorners.Length - 1), Time.deltaTime * 2.8f);
+        transform.position = Vector3.MoveTowards(transform.position, target, movementSpeed * Time.deltaTime);
+    }
+
+    /// <summary>Eases the body toward its route, looking into the next bend early. Returns the angle still to turn.</summary>
+    internal static float TurnAlongPath(Transform body, Vector3[] corners, int index, ref float velocity)
+    {
+        Vector3 heading = corners[index] - body.position;
+        heading.y = 0f;
+        float distance = heading.magnitude;
+        if (index + 1 < corners.Length && distance < .8f)
+        {
+            Vector3 next = corners[index + 1] - corners[index];
+            next.y = 0f;
+            if (next.sqrMagnitude > .01f)
+                heading = Vector3.Slerp(next.normalized, heading.normalized, Mathf.Clamp01(distance / .8f));
+        }
+        if (heading.sqrMagnitude < .0001f) return 0f;
+        float goal = Quaternion.LookRotation(heading, Vector3.up).eulerAngles.y;
+        float yaw = EaseYaw(body.eulerAngles.y, goal, ref velocity);
+        body.rotation = Quaternion.Euler(0f, yaw, 0f);
+        return Mathf.DeltaAngle(yaw, goal);
+    }
+
+    /// <summary>Slow down through a bend instead of stopping; only the last corner brings the walk to rest.</summary>
+    internal static float PathSpeed(float speed, float turn, float distance, bool lastCorner)
+    {
+        float aligned = Mathf.InverseLerp(75f, 20f, Mathf.Abs(turn));
+        return speed * aligned * (lastCorner ? Mathf.Clamp(distance / .75f, .12f, 1f) : 1f);
+    }
+
+    /// <summary>Accelerates into a turn and settles out of it, unlike a constant-rate rotation.</summary>
+    internal static float EaseYaw(float yaw, float goal, ref float velocity)
+    {
+        float dt = Time.deltaTime;
+        return dt <= 0f ? yaw : Mathf.SmoothDampAngle(yaw, goal, ref velocity, .24f, 230f, dt);
+    }
+
+    // Work and dialogue turn only the visual. Hand that heading to the body before it walks,
+    // otherwise two separate rotations unwind against each other.
+    private void FoldVisualYaw()
+    {
+        if (visualYaw == 0f) return;
+        transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y + visualYaw, 0f);
+        bodyYawVelocity = visualYawVelocity;
+        visualYaw = visualYawVelocity = 0f;
+        identity.visualRoot.localRotation = visualBaseRotation;
     }
 
     public bool BeginApproach(InvestigationPlayerController player)
@@ -393,9 +437,19 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
     private void AnimateVisual(bool walking, Vector3 facePoint)
     {
         if (identity.visualRoot == null) return;
-        Quaternion target = walking ? visualBaseRotation : Facing(facePoint);
-        identity.visualRoot.localRotation = Quaternion.Slerp(identity.visualRoot.localRotation, target,
-            1f-Mathf.Exp(-Time.deltaTime * (walking ? 8f : 5f)));
+        if (walking)
+        {
+            FoldVisualYaw();
+            turnRemaining = supervisor != null ? supervisor.TurnRemaining : 0f;
+            return;
+        }
+        Vector3 direction = facePoint - transform.position;
+        direction.y = 0f;
+        float goal = direction.sqrMagnitude > .03f
+            ? Mathf.DeltaAngle(transform.eulerAngles.y, Quaternion.LookRotation(direction, Vector3.up).eulerAngles.y) : 0f;
+        visualYaw = EaseYaw(visualYaw, goal, ref visualYawVelocity);
+        turnRemaining = Mathf.DeltaAngle(visualYaw, goal);
+        identity.visualRoot.localRotation = Quaternion.Euler(0f, visualYaw, 0f) * visualBaseRotation;
     }
 
     private void LateUpdate()
@@ -425,7 +479,7 @@ public sealed class InvestigationNpcRoutine : MonoBehaviour
         bool talking = CurrentState == State.Dialogue || CurrentState == State.AwaitPlayer ||
             CurrentState == State.ScriptedTravel && FactoryAdventureSystem.PanelOpen;
         Activity activity = atWork && (!canSit || seated > .65f) ? station.activity : Activity.None;
-        rig.Pose(identity.visualRoot.position, activity, talking, seated, crouched, dt);
+        rig.Pose(identity.visualRoot.position, activity, talking, seated, crouched, dt, turnRemaining);
     }
 
     private void OnDestroy() => rig?.Dispose();

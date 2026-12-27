@@ -3,6 +3,7 @@ using UnityEngine;
 
 public sealed partial class FactoryAdventureSystem
 {
+    private const float ToolboxCell = 98f;
     private bool toolboxOpen;
     private float toolboxMotion;
     private int toolboxFirstItem;
@@ -24,7 +25,7 @@ public sealed partial class FactoryAdventureSystem
         float t = Mathf.SmoothStep(0f, 1f, toolboxMotion);
         bool narrow = Screen.width < 620;
         float available = Mathf.Max(140, Screen.width - (narrow ? 36 : 190));
-        float openWidth = Mathf.Min(available, Mathf.Max(236, 112 + inventory.Count * 78f));
+        float openWidth = Mathf.Min(available, Mathf.Max(236, 112 + inventory.Count * ToolboxCell));
         float width = Mathf.Lerp(148, openWidth, t);
         float height = Mathf.Lerp(50, 84, t);
         float bottom = narrow ? Mathf.Lerp(14, 60, t) : 15f;
@@ -109,6 +110,7 @@ public sealed partial class FactoryAdventureSystem
             case "Onarılmış erişim kartı": return "Erişim kartı";
             case "Gizli geçiş kodu": return "Geçiş kodu";
             case "İngiliz anahtarı": return "Anahtar";
+            case "Form 42-B taslağı": return "42-B taslağı";
             case "Yedek basınç contası": return "Conta";
             case "Sıcak termos çay": return "Termos";
             case "Vardiya çıktısı": return "Vardiya kaydı";
@@ -161,7 +163,7 @@ public sealed partial class FactoryAdventureSystem
 
     private void DrawToolboxItems(Rect area)
     {
-        const float cell = 78;
+        const float cell = ToolboxCell;
         int count = inventory.Count;
         if (count == 0)
         {

@@ -17,6 +17,8 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
     private Quaternion canteenRotation;
 
     public bool Walking { get; private set; }
+    /// <summary>Degrees left in the current turn, so the head can look into it.</summary>
+    public float TurnRemaining { get; private set; }
 
     protected override string Heading => "ŞEF RIFAT";
     protected override string Instructions => "\"Hâlâ burada mısın? Şeridin gerisine geç, işine bak.\"";
@@ -96,12 +98,14 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
         while (FactoryAdventureSystem.PanelOpen) yield return null;
         FactoryInvestigationLevel level = FactoryInvestigationLevel.Instance;
         Vector3 departure = transform.position;
-        float currentSpeed = 0f;
+        float currentSpeed = 0f, turnVelocity = 0f;
         float travelSpeed = Mathf.Min(walkSpeed, 2.05f);
         bool leftGuard = false;
         float blockedFor = 0f;
-        foreach (var corner in path.corners)
+        Vector3[] corners = path.corners;
+        for (int i = 0; i < corners.Length; i++)
         {
+            Vector3 corner = corners[i];
             Vector3 target = new Vector3(corner.x, transform.position.y, corner.z);
             while ((target - transform.position).sqrMagnitude > .0064f)
             {
@@ -112,6 +116,7 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
                     Vector3.Dot(direction.normalized, toPlayer.normalized) > .35f)
                 {
                     currentSpeed = 0f;
+                    TurnRemaining = 0f;
                     blockedFor += Time.deltaTime;
                     if (blockedFor >= 1.2f && blockedFor - Time.deltaTime < 1.2f)
                         level.ShowToast("Rıfat geçmek için yol bekliyor.");
@@ -119,13 +124,10 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
                     continue;
                 }
                 blockedFor = 0f;
-                Quaternion facing = Quaternion.LookRotation(direction.normalized, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, facing, 150f * Time.deltaTime);
-                float alignment = Quaternion.Angle(transform.rotation, facing);
-                float desiredSpeed = alignment > 45f ? 0f : travelSpeed * Mathf.Clamp01(direction.magnitude / .75f);
-                currentSpeed = Mathf.MoveTowards(currentSpeed, desiredSpeed, Time.deltaTime * 2.8f);
-                if (alignment < 45f)
-                    transform.position = Vector3.MoveTowards(transform.position, target, currentSpeed * Time.deltaTime);
+                TurnRemaining = InvestigationNpcRoutine.TurnAlongPath(transform, corners, i, ref turnVelocity);
+                currentSpeed = Mathf.MoveTowards(currentSpeed, InvestigationNpcRoutine.PathSpeed(travelSpeed, TurnRemaining,
+                    direction.magnitude, i == corners.Length - 1), Time.deltaTime * 2.8f);
+                transform.position = Vector3.MoveTowards(transform.position, target, currentSpeed * Time.deltaTime);
                 if (!leftGuard && (transform.position - departure).sqrMagnitude > 16f)
                 {
                     leftGuard = true;
@@ -134,11 +136,13 @@ public sealed class InvestigationSupervisorDistraction : InvestigationPuzzlePane
                 yield return null;
             }
         }
-        while (Quaternion.Angle(transform.rotation, canteenRotation) > .5f)
+        float restYaw = canteenRotation.eulerAngles.y;
+        while (Mathf.Abs(TurnRemaining = Mathf.DeltaAngle(transform.eulerAngles.y, restYaw)) > .5f)
         {
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, canteenRotation, 100f * Time.deltaTime);
+            transform.rotation = Quaternion.Euler(0f, InvestigationNpcRoutine.EaseYaw(transform.eulerAngles.y, restYaw, ref turnVelocity), 0f);
             yield return null;
         }
+        TurnRemaining = 0f;
         transform.rotation = canteenRotation;
         if (!leftGuard) level.RecordEvidence("rifat-left", "Rıfat çay almaya gitti", "Bant 3'ün başı boş kaldı.");
         Walking = false;

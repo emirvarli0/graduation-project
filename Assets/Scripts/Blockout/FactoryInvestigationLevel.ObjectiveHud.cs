@@ -152,13 +152,15 @@ public sealed partial class FactoryInvestigationLevel
         }
         else if (spot.kind == InvestigationSpot.SpotKind.Stairs) hint = "Sol tık · Geç";
         else hint = "Sol tık · İncele";
-        float width = Mathf.Min(305f, Mathf.Max(185f, objectiveTitle.CalcSize(new GUIContent(spot.title)).x + 20f));
+        float longest = Mathf.Max(objectiveTitle.CalcSize(new GUIContent(spot.title)).x, objectiveGuide.CalcSize(new GUIContent(hint)).x);
+        float width = Mathf.Min(360f, Screen.width - 16f, Mathf.Max(185f, longest + 24f));
         float titleHeight = Mathf.Clamp(objectiveTitle.CalcHeight(new GUIContent(spot.title), width - 20), 23f, 42f);
-        float height = titleHeight + 27f;
+        float hintHeight = Mathf.Max(22f, objectiveGuide.CalcHeight(new GUIContent(hint), width - 20));
+        float height = titleHeight + hintHeight + 5f;
         Rect rect = new Rect(Mathf.Clamp(pointer.x + 18, 8, Screen.width - width - 8),
             Mathf.Clamp(Screen.height - pointer.y + 15, 8, Screen.height - height - 8), width, height);
         InvestigationHudSkin.Panel(rect);
         IndustrialUiArt.Label(new Rect(rect.x + 10, rect.y + 3, rect.width - 20, titleHeight), spot.title, objectiveTitle);
-        IndustrialUiArt.Label(new Rect(rect.x + 10, rect.y + titleHeight + 5, rect.width - 20, 22), hint, objectiveGuide);
+        IndustrialUiArt.Label(new Rect(rect.x + 10, rect.y + titleHeight + 5, rect.width - 20, hintHeight), hint, objectiveGuide);
     }
 }

@@ -923,7 +923,7 @@ public sealed partial class FactoryInvestigationLevel : MonoBehaviour
             float x = row.x + portraitWidth + 12, width = Mathf.Max(12, row.xMax - x - 4);
             IndustrialUiArt.Label(new Rect(x, row.y + 5, width, 33), person.Definition.displayName, taskInk);
             IndustrialUiArt.Label(new Rect(x, row.y + 37, width, 46), person.Definition.storyRole, ink);
-            IndustrialUiArt.Label(new Rect(x, row.yMax - 24, width, 24), person.Met ? "Görüşüldü" : "Henüz görüşülmedi",
+            IndustrialUiArt.Label(new Rect(x, row.yMax - 30, width, 30), person.Met ? "Görüşüldü" : "Henüz görüşülmedi",
                 person.Met ? taskInk : finishedInk);
         }
         GUI.EndScrollView();

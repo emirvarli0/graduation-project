@@ -1,6 +1,6 @@
 # Fabrikanın Kalbi — Bölüm 1 geliştirme notları
 
-Tarih: 27 Aralık 2026 · Branch: `feature/item-use` · Commit: `0cd7a53` (henüz push edilmedi)
+Tarih: 27 Aralık 2026 · Branch: `feature/item-use` · Son kod commit'i: `2edb85f` (GitHub'a push edildi)
 
 > **Spoiler:** Bu notta bulmaca çözümleri var.
 
@@ -23,9 +23,15 @@ Eşya seçiliyken nesnenin üstüne gelince `Conta → Çay semaveri` gibi yazar
 Sahne: `Assets/Scenes/FactoryRework.unity`
 
 1. **Bakım atölyesi:** Montaj tezgâhına tıkla. Orhan'ın notunu okursun; İngiliz anahtarı, multimetre ve yedek basınç contası envantere gelir.
-2. **Yemekhane:** Semavere tıklarsan buhar kaçırdığını öğrenirsin. **Conta**'yı seçip semavere tıkla; **Termos çay** gelir.
-3. **Kazan dairesi:** **Termos çay**'ı seçip Usta Ziya'ya tıkla.
-4. **Vana panosu** (kazan dairesi duvarı): Basınçları dengele. Ziya o geceyi anlatır ve duşlara buhar gider.
+2. **Personel girişi:** Kayıt makinesinde kağıt sıkışmış. **İngiliz anahtarı**'nı seçip tıkla, sonra tekrar tıklayıp üç dişliyi hizala. **Vardiya çıktısı** gelir: 22:08'de Merkez Yetkili Kartı girişi, 22:12–22:15 voltaj düşüşü.
+3. **Üretim holü:** Şef Rıfat bandın başında. Tıklayınca iddiasını anlatır. Vardiya çıktısı sendeyken tekrar tıklayıp çay seçeneğini söyle; yemekhaneye yürür.
+4. **Sigorta panosu** (holün güney duvarı): Bant 3 hafıza paneline güç ver.
+5. **Bant 3 arka paneli** (presin arkası): **Multimetre**'yi seçip tıkla, sonra tekrar tıklayıp kabloları bağla. **Sayaç logu** gelir: bant 22:11'de durdurulmuş. Defterde Cinayet İpucu #1.
+6. **Yemekhane:** Semaver buhar kaçırıyor. **Conta**'yı seçip semavere tıkla; **Termos çay** gelir.
+7. **Kazan dairesi:** **Termos çay**'ı seçip Usta Ziya'ya tıkla.
+8. **Vana panosu** (kazan dairesi duvarı): Basınçları dengele. Ziya o geceyi anlatır ve duşlara buhar gider.
+
+6–8 numaralı adımlar 2–5'ten önce de yapılabilir.
 
 ## 3. İpuçları ve çözümler
 
@@ -51,6 +57,26 @@ Başlangıç: Üretim 50, Duşlar 30, Merkez 70.
 - **Sıfırla** düğmesi başlangıca döndürür.
 - 60 saniye takılınca oyunda ipucu çıkar.
 
+### Turnike dişlileri
+
+Üç okun da yukarı bakması gerekir. Sol dişli ortayı, orta dişli sağı da döndürür.
+
+Çözüm: sol dişliye **1**, ortaya **2**, sağa **1** kez bas.
+
+### Sigorta panosu
+
+Sınır **100 A**. Mühürlü "Bölüm 0 – Merkez" tek başına **70 A** çeker ve kapatılamaz.
+
+Çözüm: Yemekhane, Havalandırma ve Bant 1-2'yi kapat; Aydınlatma (8), Kazan pompası (12) ve Bant 3 (10) açık olsun.
+
+### Bant 3 kabloları
+
+| Uç | Kablo |
+| --- | --- |
+| Besleme (9 V) | Sarı |
+| Veri (5 V) | Mavi |
+| Saat (3,3 V) | Kırmızı |
+
 ### Orhan'ın dolabı (PDF'de var, henüz yapılmadı)
 
 Şifre **0521**: yemekhane kota panosundaki `0419` + duş aynasındaki `+102`.
@@ -59,21 +85,20 @@ Başlangıç: Üretim 50, Duşlar 30, Merkez 70.
 
 | Adım | Eksik |
 | --- | --- |
-| Turnike | Kayıt makinesi, üç dişli, vardiya çıktısı |
-| Bant 3 | Multimetre bulmacası, sayaç logu |
 | Yemekhane | 0419 kota panosu, semaver sıcaklık düğmesi |
 | Duş | Buhar yazısı, ayak izleri, gider, eldiven |
 | Dolap | 0521 kilidi, gizli defter, yarım Form 42-B |
 | Rıfat | Sayaç loguyla sıkıştırma, Form 42-B |
 | Revir | Nermin'le üç çelişki sorgusu |
 | Final | Çıkarım panosu, kart lehimleme, arşiv kapısı |
+| Ek ana mekanikler | Tavan vinci, torna |
 
-Ayrıca: Bölüm 2 oda kilitleri, kayıt sistemi, ses, ek ve opsiyonel mekanikler.
+Ayrıca: Bölüm 2 oda kilitleri, kayıt sistemi, ses ve opsiyonel bulmacalar.
 
 ## 5. PDF'de netleşmesi gerekenler
 
 1. Vinç, sigorta ve torna "Ana Akış" işaretli ama 10 adımlık tabloda yok. Torna parçasının kullanım yeri yazmıyor.
-2. Bant 3'e güç vermenin iki yolu anlatılmış (multimetre eşleştirme ve sigorta panosu). İlişkileri belli değil.
+2. Bant 3'e güç vermenin iki yolu anlatılmış. Uygulamada sıra seçildi: önce sigorta panosu güç verir, sonra multimetre bağlanır. Ekip onaylamalı.
 3. Lehim havyasının nereden alınacağı yazmıyor.
 4. Kart tamiri "opsiyonel" bölümde listelenmiş ama bölümü bitirmek için zorunlu.
 
@@ -86,12 +111,20 @@ Nesnede `InvestigationSpot`, tetikleyici bir collider ve yaklaşma noktası olma
 | `InvestigationPickup` | İlk incelemede eşya verir |
 | `InvestigationItemUse` | Seçili eşyayı kabul eder; tüketme, ön koşul kanıt, ödül eşya ayarlanır |
 | `InvestigationValvePuzzle` | Vana panelini açar |
+| `InvestigationGearPuzzle` | Üç dişli panelini açar |
+| `InvestigationFusePuzzle` | Sigorta panosunu açar |
+| `InvestigationWirePuzzle` | Kablo eşleştirme panelini açar |
+| `InvestigationSupervisorDistraction` | Rıfat'ı bandın başında tutar, çaya gönderir |
+
+Yeni bir bulmaca penceresi `InvestigationPuzzlePanel` sınıfından türetilir; Sıfırla, Geri, ön koşul ve ipucu hazır gelir.
 
 Envanter eşya adları birebir eşleşmeli: `İngiliz anahtarı`, `Multimetre`, `Yedek basınç contası`, `Sıcak termos çay`.
 
 ## 7. Dikkat edilecekler
 
-- **Ziya** artık eski WO-17 iş emrini vermiyor; iş emri atölyedeki noktadan alınıyor.
+- **Ziya** artık eski WO-17 iş emrini vermiyor; iş emri atölyedeki noktadan alınıyor. **Rıfat**'ın eski WO-17 konuşması da kaldırıldı.
+- Üretim holüne iki yer tutucu kutu eklendi (sigorta panosu, Bant 3 arka paneli). `AGENTS.md` gereği ekip onayı lazım.
+- Personel girişindeki kayıt makinesi de yer tutucu model.
 - Eski WO-17 görev paneli hâlâ ekranda.
 - Sahne kaydında Unity iki yeni etkileşimin yanında 13 ışık bileşeni daha ekledi (büyük ihtimalle URP ışık verisi). Sahneyi aynı anda düzenleyen varsa koordinasyon gerekir.
 - Vinç bulmacası ana üretim holüne dokunur; `AGENTS.md` gereği yerleşim değişikliği için ekip onayı lazım.
@@ -100,9 +133,9 @@ Envanter eşya adları birebir eşleşmeli: `İngiliz anahtarı`, `Multimetre`, 
 
 ## 8. Test durumu
 
-- Play modunda zincir koddan çalıştırıldı ve geçti.
+- Play modunda bulmaca zincirleri parça parça koddan çalıştırıldı ve geçti. Baştan sona tek oturumda oynanmadı.
 - Eski görevin yürüme testi (`rework-smoke`) geçti.
-- Vana panelinin görünümü ekran görüntüsüyle kontrol edildi.
+- Vana ve dişli panelleri ile yeni nesnelerin görünümü ekran görüntüsüyle kontrol edildi. Sigorta ve kablo panellerinin görünümü kontrol edilmedi.
 - **Denenmedi:** envantere ve panel düğmelerine fareyle tıklama, rota doğrulaması (`Validate Rework`).
 
 ## 9. Unity MCP kurulumu

@@ -1,12 +1,12 @@
 using UnityEngine;
+using Stage = ToonPuzzleStage;
 
 /// <summary>Rotate three punched translucent card fragments over the backlit inspection table.</summary>
-public sealed class InvestigationLightTablePuzzle : InvestigationPuzzlePanel
+public sealed class InvestigationLightTablePuzzle : ToonPuzzlePanel
 {
     private static readonly Vector2Int[] Targets={new Vector2Int(0,1),new Vector2Int(1,3),new Vector2Int(2,0),new Vector2Int(3,4),new Vector2Int(4,2)};
     private static readonly Vector2Int[][] Extra={new[]{new Vector2Int(1,0),new Vector2Int(4,4)},new[]{new Vector2Int(0,4),new Vector2Int(3,0)},new[]{new Vector2Int(1,1),new Vector2Int(3,2)}};
     private readonly int[] rotations={1,2,3};
-    private static readonly Color[] Tints={new Color32(164,207,197,100),new Color32(205,187,134,100),new Color32(185,178,204,100)};
     protected override string Heading=>"PERSONEL GİRİŞİ / IŞIK MASASI";
     protected override string Instructions=>"Üç yırtık delikli kartı ışıklı şablon üzerinde döndür. Beş kırmızı referans noktasından ışığın tüm katmanları geçmesini sağla.";
     protected override string Hint=>"Her kartın delikleri beş referans noktasına denk gelmeli. Sağdaki ayrı kartlardan dönme miktarını kontrol et.";
@@ -23,33 +23,80 @@ public sealed class InvestigationLightTablePuzzle : InvestigationPuzzlePanel
     private void Confirm()
     {
         foreach(var target in Targets)if(!OpenAt(target)){feedback="Beş ışığın da yanması gerekiyor.";return;}
+        PlayMechanicCue(MechanicCue.Click);Settle("Beş nokta da hizalandı. Kod okunuyor.",Finish);
+    }
+    private void Finish()
+    {
         MarkSolved();var level=FactoryInvestigationLevel.Instance;var inventory=FactoryAdventureSystem.Instance;
         level.RecordEvidence("hidden-shift-code","Gece vardiyası gizli geçiş kodu","Kartların üst üste gelen delikleri, kontrol ve güvenlik odasının gece vardiyası kör nokta dizisini ortaya çıkardı: 2-4-1-5-3.");
         inventory.AddInvestigationDocument("Gizli geçiş kodu");inventory.ShowObservation(GetComponent<InvestigationSpot>(),"Beş nokta hizalandı. Gece vardiyasına ait gizli geçiş kodunu defterime kaydettim.");
     }
-    protected override bool DrawPuzzle(Rect area)
+    // ---- Light table model ---------------------------------------------------
+    private const float Cell = .60f, SmallCell = .155f;
+    private static readonly Vector2 Table = new Vector2(-2.3f, 0);
+    private static readonly Stage.Paint[] CardPaints = { new Stage.Paint(0x8FBDB2, 0x648B82), new Stage.Paint(0xCDB684, 0x98835A), new Stage.Paint(0xAFA5C6, 0x7E7696) };
+    private readonly Transform[] cards = new Transform[3], samples = new Transform[3], rings = new Transform[5];
+    private readonly Key[] turn = new Key[3];
+    private readonly float[] angle = { 90, 180, 270 }, goalAngle = { 90, 180, 270 };
+    private Key read;
+
+    private static Vector3 At(Vector2Int cell, float z) => new Vector3(Table.x + (cell.x - 2) * Cell, Table.y - (cell.y - 2) * Cell, z);
+    private static bool Punched(int card, int x, int y)
     {
-        float side=Mathf.Min(area.height-18,area.width*.56f);Rect table=new Rect(area.x+8,area.y+9,side,side);ChapterPuzzleArt.Bed(table);
-        Rect glass=new Rect(table.x+12,table.y+12,table.width-24,table.height-24);IndustrialUiArt.Fill(glass,new Color32(207,172,86,255));float cell=glass.width/5;
-        Vector2 Centre(Vector2Int p)=>new Vector2(glass.x+(p.x+.5f)*cell,glass.y+(p.y+.5f)*cell);
-        for(int y=0;y<5;y++)for(int x=0;x<5;x++)
+        var cell = new Vector2Int(x, y);
+        return System.Array.IndexOf(Targets, cell) >= 0 || System.Array.IndexOf(Extra[card], cell) >= 0;
+    }
+
+    private protected override void Build()
+    {
+        Backdrop(Stage.Enamel, Stage.EnamelDark);
+        stage.Add("Table frame", ToonMesh.Box(new Vector3(3.36f, 3.3f, .14f), .06f), Stage.Black, new Vector3(Table.x, Table.y, -.07f), ink: .02f);
+        stage.Add("Lit glass", ToonMesh.Box(new Vector3(3.1f, 3.1f, .04f), .01f), Stage.Glow, new Vector3(Table.x, Table.y, -.15f), ink: .01f);
+        for (int i = 0; i < 3; i++)
         {
-            Vector2Int p=new Vector2Int(x,y);Rect r=new Rect(glass.x+x*cell+1,glass.y+y*cell+1,cell-2,cell-2);
-            for(int i=0;i<3;i++)if(!Hole(i,p))IndustrialUiArt.Fill(r,Tints[i]);
-            ChapterPuzzleArt.Border(r,new Color32(79,71,50,100),1);
+            int card = i;
+            // Real holes: light only comes through where all three cards are open.
+            cards[i] = stage.Add("Card", ToonMesh.PunchCard(5, Cell, .165f, .03f, (x, y) => Punched(card, x, y)), CardPaints[i],
+                new Vector3(Table.x, Table.y, -.22f - i * .05f), ink: .008f);
+            float row = 1.08f - i * .88f;
+            stage.Add("Sample glass", ToonMesh.Box(new Vector3(.86f, .86f, .05f), .02f), Stage.Black, new Vector3(.62f, row, -.03f), ink: .012f);
+            samples[i] = stage.Add("Sample", ToonMesh.PunchCard(5, SmallCell, .05f, .02f, (x, y) => Punched(card, x, y)), CardPaints[i], new Vector3(.62f, row, -.09f), ink: .006f);
+            turn[i] = AddKey("", new Vector3(2.5f, row, 0), new Vector2(2.35f, .56f), CardPaints[i], .15f);
         }
-        int lit=0;foreach(var p in Targets){bool open=OpenAt(p);if(open)lit++;IndustrialPuzzleUi.Disc(Centre(p),cell*.24f,new Color32(104,56,31,255));IndustrialPuzzleUi.Disc(Centre(p),cell*.15f,open?new Color(1,.21f,.10f):new Color32(104,41,30,255));if(open)IndustrialPuzzleUi.Disc(Centre(p),cell*.065f,new Color(1,.87f,.47f));}
-        Rect tray=new Rect(table.xMax+14,area.y+7,area.xMax-table.xMax-18,area.height-14);ChapterPuzzleArt.Bed(tray);
-        var light=ChapterPuzzleArt.Light(body,14);float row=(tray.height-47)/3f;
-        for(int i=0;i<3;i++)
+        for (int i = 0; i < Targets.Length; i++)
+            rings[i] = stage.Add("Reference", ToonMesh.Torus(.20f, .022f, 36, 8), Stage.Red, At(Targets[i], -.40f), ink: .01f);
+        read = AddKey("OKU", new Vector3(2.5f, -1.42f, 0), new Vector2(2.35f, .32f), Stage.Cream, .17f);
+    }
+
+    private protected override void Animate(float dt)
+    {
+        int lit = 0;
+        for (int i = 0; i < 3; i++)
         {
-            Rect card=new Rect(tray.x+8,tray.y+7+i*row,tray.width-16,row-5);ChapterPuzzleArt.Paper(card);
-            float small=Mathf.Min(card.height-9,card.width*.36f);Rect sample=new Rect(card.x+5,card.y+4,small,small);IndustrialUiArt.Fill(sample,Tints[i]);
-            for(int yy=0;yy<5;yy++)for(int xx=0;xx<5;xx++)if(Hole(i,new Vector2Int(xx,yy)))IndustrialPuzzleUi.Disc(new Vector2(sample.x+(xx+.5f)*small/5,sample.y+(yy+.5f)*small/5),small*.061f,ChapterPuzzleArt.Dark);
-            IndustrialUiArt.Label(new Rect(sample.xMax+5,card.y+3,card.xMax-sample.xMax-8,card.height-6),"PARÇA "+(i+1)+"\n↻ "+rotations[i]*90+"°",ChapterPuzzleArt.Ink(body,13,TextAnchor.MiddleCenter));
-            if(GUI.Button(card,GUIContent.none,GUIStyle.none)){rotations[i]=(rotations[i]+1)%4;PlayMechanicCue(MechanicCue.Click);feedback="";}
+            goalAngle[i] = angle[i] + Mathf.DeltaAngle(angle[i], rotations[i] * 90f);
+            angle[i] = Mathf.MoveTowards(angle[i], goalAngle[i], dt * 420f);
+            cards[i].localRotation = samples[i].localRotation = Quaternion.Euler(0, 0, -angle[i]);
+            turn[i].label = "PARÇA " + (i + 1) + " · " + rotations[i] * 90 + "°\nÇEVİR";
         }
-        if(ChapterPuzzleArt.Key(new Rect(tray.x+8,tray.yMax-37,tray.width-16,30),"OKU  "+lit+" / 5",light)){Confirm();if(Solved)return false;}
-        return true;
+        for (int i = 0; i < Targets.Length; i++)
+        {
+            bool open = OpenAt(Targets[i]);
+            if (open) lit++;
+            stage.Repaint(rings[i], open ? Stage.Green : Stage.Red);
+        }
+        read.label = "OKU · " + lit + " / 5";
+    }
+
+    private protected override void Interact()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            bool sample = stage.Over(samples[i].localPosition, new Vector2(.85f, .85f));
+            if (!Clicked(turn[i], sample)) continue;
+            rotations[i] = (rotations[i] + 1) % 4;
+            PlayMechanicCue(MechanicCue.Click);
+            feedback = "";
+        }
+        if (Clicked(read)) Confirm();
     }
 }

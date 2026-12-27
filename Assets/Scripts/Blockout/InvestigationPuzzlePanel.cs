@@ -32,6 +32,8 @@ public abstract class InvestigationPuzzlePanel : MonoBehaviour
     protected abstract bool DrawPuzzle(Rect area);
     protected abstract void ResetPieces();
     protected virtual bool CanReset => true;
+    /// <summary>Set while a finished puzzle plays its last movement.</summary>
+    protected virtual bool Locked => false;
     /// <summary>Puzzles with a modelled stage show sparks and steam on the model itself.</summary>
     protected virtual bool DrawsOwnFaults => false;
 
@@ -58,7 +60,7 @@ public abstract class InvestigationPuzzlePanel : MonoBehaviour
 
     public void ResetPuzzle()
     {
-        if (Solved) return;
+        if (Solved || Locked) return;
         ResetPieces();
         feedback = "Her şey başlangıç konumunda.";
         PlayMechanicCue(MechanicCue.Click);

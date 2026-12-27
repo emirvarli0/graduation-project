@@ -16,15 +16,23 @@ internal sealed class ToonPuzzleStage
     internal static readonly Paint Enamel = new Paint(0x5E7663, 0x435848), EnamelDark = new Paint(0x3E5145, 0x2E3D35),
         Steel = new Paint(0x98A3A1, 0x69757A), Brass = new Paint(0xC79C58, 0x8F6A3C), Copper = new Paint(0xB3714B, 0x7C4A34),
         Red = new Paint(0xB0523F, 0x78382E), Green = new Paint(0x74A97C, 0x4C7657), Cream = new Paint(0xEBE0C5, 0xC6B797),
-        Ink = new Paint(0x292B2B, 0x292B2B), Dull = new Paint(0x4B5552, 0x353D3C), Steam = new Paint(0xF1EEE2, 0xCBCFC6);
+        Ink = new Paint(0x292B2B, 0x292B2B), Dull = new Paint(0x4B5552, 0x353D3C), Steam = new Paint(0xF1EEE2, 0xCBCFC6),
+        Blue = new Paint(0x5D88A0, 0x3F6076), Yellow = new Paint(0xDDB04E, 0xA37B30), Glow = new Paint(0xFFE27A, 0xFFE27A),
+        Wood = new Paint(0xAE7B4C, 0x7A5433), DarkWood = new Paint(0x6E4B31, 0x4D3524), Board = new Paint(0x3F7458, 0x2C5341),
+        Black = new Paint(0x343A3A, 0x232828), Amber = new Paint(0xC8722F, 0x92491F), Shade = new Paint(0x35463B, 0x35463B),
+        Locker = new Paint(0x56707C, 0x3C515B), LockerDark = new Paint(0x3B4E57, 0x2A3940);
 
     private const int Layer = 30;
     private const float Distance = 13f;
+    /// <summary>World units that always fit from the centre to a side edge.</summary>
+    internal const float HalfWidth = 4.26f;
     private static int nextSlot;
 
     internal readonly Transform Root;
     private readonly Camera camera;
-    private readonly float halfHeight;
+    private readonly float minimumHalfHeight;
+    private float halfHeight;
+    private readonly Dictionary<Mesh, Mesh> contours = new Dictionary<Mesh, Mesh>();
     private readonly List<Object> owned = new List<Object>();
     private readonly Dictionary<Paint, Material> paints = new Dictionary<Paint, Material>();
     private readonly Shader paintShader, inkShader;
@@ -36,7 +44,7 @@ internal sealed class ToonPuzzleStage
     /// <param name="halfHeight">World units from the centre to the top edge of the window.</param>
     internal ToonPuzzleStage(string name, float halfHeight, Transform owner)
     {
-        this.halfHeight = halfHeight;
+        this.halfHeight = minimumHalfHeight = halfHeight;
         paintShader = Shader.Find("Crew/Goat Worker Storybook");
         inkShader = Shader.Find("Crew/Goat Worker Ink");
         Root = new GameObject(name + " / toon stage").transform;
@@ -47,7 +55,7 @@ internal sealed class ToonPuzzleStage
 
         camera = new GameObject("Stage camera").AddComponent<Camera>();
         camera.transform.SetParent(Root, false);
-        camera.fieldOfView = 2f * Mathf.Atan(halfHeight / Distance) * Mathf.Rad2Deg;
+        Frame();
         camera.nearClipPlane = 1f;
         camera.farClipPlane = Distance + 6f;
         camera.clearFlags = CameraClearFlags.SolidColor;
@@ -57,6 +65,8 @@ internal sealed class ToonPuzzleStage
         PlaceCamera();
         Root.gameObject.SetActive(false);
     }
+
+    private void Frame() => camera.fieldOfView = 2f * Mathf.Atan(halfHeight / Distance) * Mathf.Rad2Deg;
 
     internal Transform Group(string name, Vector3 position, Transform parent = null)
     {
@@ -68,16 +78,25 @@ internal sealed class ToonPuzzleStage
 
     /// <summary>ink is the contour width in world units. shadowZ drops a painted shadow on a wall at that depth.</summary>
     internal Transform Add(string name, Mesh mesh, Paint paint, Vector3 position, Transform parent = null,
-        Quaternion? rotation = null, float ink = .018f, float? shadowZ = null)
+        Quaternion? rotation = null, float ink = .018f, float? shadowZ = null, bool smooth = false)
     {
         Transform part = Piece(name, mesh, PaintMaterial(paint), parent != null ? parent : Root);
         part.localPosition = position;
         part.localRotation = rotation ?? Quaternion.identity;
-        owned.Add(mesh);
+        if (!contours.TryGetValue(mesh, out Mesh hull))
+        {
+            owned.Add(mesh);
+            contours.Add(mesh, null);
+        }
         if (ink > 0f)
         {
-            Mesh hull = ToonMesh.Contour(mesh);
-            owned.Add(hull);
+            // Smooth shapes already have closed normals, so a reshaped cable keeps its outline.
+            if (smooth) hull = mesh;
+            else if (hull == null)
+            {
+                contours[mesh] = hull = ToonMesh.Contour(mesh);
+                owned.Add(hull);
+            }
             Piece("Ink", hull, InkMaterial(ink), part);
         }
         if (shadowZ.HasValue)
@@ -85,9 +104,10 @@ internal sealed class ToonPuzzleStage
             // Flatten along the view axis, whatever way the part itself is turned.
             Transform wall = Group(name + " / shadow", new Vector3(.07f, -.09f, shadowZ.Value - .004f), Root);
             wall.localScale = new Vector3(1, 1, .002f);
-            Transform shadow = Piece("Shadow", mesh, PaintMaterial(new Paint(0x35463B, 0x35463B)), wall);
+            Transform shadow = Piece("Shadow", mesh, PaintMaterial(Shade), wall);
             shadow.localPosition = Root.InverseTransformPoint(part.position);
             shadow.localRotation = Quaternion.Inverse(Root.rotation) * part.rotation;
+            shadow.localScale = part.lossyScale;
         }
         return part;
     }
@@ -113,6 +133,11 @@ internal sealed class ToonPuzzleStage
     }
 
     internal void Repaint(Transform part, Paint paint) => part.GetComponent<MeshRenderer>().sharedMaterial = PaintMaterial(paint);
+
+    internal void Reshape(Transform part, Mesh mesh)
+    {
+        foreach (var filter in part.GetComponentsInChildren<MeshFilter>(true)) filter.sharedMesh = mesh;
+    }
 
     private Material PaintMaterial(Paint paint)
     {
@@ -153,6 +178,9 @@ internal sealed class ToonPuzzleStage
     internal void Draw(Rect rect)
     {
         area = rect;
+        // Narrow windows step back instead of cropping the sides.
+        float fitted = Mathf.Max(minimumHalfHeight, HalfWidth * rect.height / Mathf.Max(1f, rect.width));
+        if (!Mathf.Approximately(fitted, halfHeight)) { halfHeight = fitted; Frame(); }
         if (Event.current.type != EventType.Repaint) return;
         int width = Mathf.Max(16, Mathf.RoundToInt(rect.width)), height = Mathf.Max(16, Mathf.RoundToInt(rect.height));
         if (texture == null || texture.width != width || texture.height != height)
@@ -177,18 +205,27 @@ internal sealed class ToonPuzzleStage
     internal bool Over(Vector3 stagePosition, float radius) =>
         area.Contains(Event.current.mousePosition) && Vector2.Distance(Event.current.mousePosition, Point(stagePosition)) <= radius * Scale;
 
+    internal bool Over(Vector3 stagePosition, Vector2 size)
+    {
+        Vector2 offset = Event.current.mousePosition - Point(stagePosition);
+        return area.Contains(Event.current.mousePosition) && Mathf.Abs(offset.x) <= size.x * .5f * Scale && Mathf.Abs(offset.y) <= size.y * .5f * Scale;
+    }
+
+    internal bool PointerInside => area.Contains(Event.current.mousePosition);
+
+    /// <summary>The stage position under a window point, on the plane at depth z.</summary>
+    internal Vector3 Unproject(Vector2 point, float z)
+    {
+        Ray ray = camera.ViewportPointToRay(new Vector3((point.x - area.x) / area.width, (area.yMax - point.y) / area.height, 0));
+        Vector3 origin = Root.InverseTransformPoint(ray.origin), direction = Root.InverseTransformDirection(ray.direction);
+        return origin + direction * ((z - origin.z) / direction.z);
+    }
+
     internal static bool Pressed(bool over)
     {
         if (!over || Event.current.type != EventType.MouseDown || Event.current.button != 0) return false;
         Event.current.Use();
         return true;
-    }
-
-    internal void Label(Vector3 stagePosition, float width, float height, string text, GUIStyle style)
-    {
-        Vector2 p = Point(stagePosition);
-        width *= Scale; height *= Scale;
-        IndustrialUiArt.Label(new Rect(p.x - width * .5f, p.y - height * .5f, width, height), text, style);
     }
 
     private void ReleaseTexture()

@@ -1,7 +1,8 @@
 using UnityEngine;
+using Stage = ToonPuzzleStage;
 
 /// <summary>Mark the three falsified statements and match each to an acquired physical exhibit.</summary>
-public sealed class InvestigationMedicalPuzzle : InvestigationPuzzlePanel
+public sealed class InvestigationMedicalPuzzle : ToonPuzzlePanel
 {
     private static readonly string[] Claims =
     {
@@ -37,6 +38,10 @@ public sealed class InvestigationMedicalPuzzle : InvestigationPuzzlePanel
         if(exhibit!=selected){feedback="Bu kanıt seçili ifadeyi çürütmüyor.";PlayMechanicCue(MechanicCue.Click);return;}
         marked[selected]=true;selected=-1;feedback="ÇELİŞKİ — kanıt dosyaya eklendi.";PlayMechanicCue(MechanicCue.Click);
         if(!marked[0]||!marked[1]||!marked[2])return;
+        Settle("Üç çelişki de kanıtlandı.",Finish);
+    }
+    private void Finish()
+    {
         MarkSolved();var level=FactoryInvestigationLevel.Instance;var inventory=FactoryAdventureSystem.Instance;
         level.RecordEvidence("true-medical-note","İmzalanmamış gerçek muayene notu","Elektrik yanığı yok. Ensede sert darbeye bağlı ölüm. Nermin üst yönetimden sahte kaza raporu yazma emri aldığını itiraf etti.");
         level.RecordEvidence("clue-3","Cinayet İpucu #3: Gerçek ölüm nedeni","Orhan kasten darbe ile öldürüldü. Üst kat ölüm raporunu örtbas ettirdi.");
@@ -44,47 +49,100 @@ public sealed class InvestigationMedicalPuzzle : InvestigationPuzzlePanel
         inventory.AddInvestigationDocument("Gerçek muayene notu");inventory.AddInvestigationDocument("Kırık erişim kartı");
         inventory.ShowObservation(GetComponent<InvestigationSpot>(),"Bana yukarıdan kaza raporu yazmamı emrettiler. Korktum.\n\nOrhan'ı getirdiklerinde tulumundan kırık bir kart düştü. Onu ve gerçek muayene notunu al. Kimseye benden aldığını söyleme.");
     }
-    protected override bool DrawPuzzle(Rect area)
+    // ---- Examination desk model ----------------------------------------------
+    private static readonly Vector3[] Rows = { new Vector3(-1.85f, .68f, -.16f), new Vector3(-1.85f, .02f, -.16f), new Vector3(-1.85f, -1.04f, -.16f) };
+    private static readonly Vector3 MarginNote = new Vector3(-1.85f, -.45f, -.16f);
+    private readonly Transform[] circles = new Transform[3], pins = new Transform[3], cards = new Transform[3];
+    private Transform pencil;
+
+    private static Vector3 Card(int i) => new Vector3(2.35f, 1.06f - i * 1.06f, -.1f);
+
+    private protected override void Build()
     {
-        var ink=ChapterPuzzleArt.Ink(body,15);var small=ChapterPuzzleArt.Ink(body,12);var centre=ChapterPuzzleArt.Ink(body,14,TextAnchor.MiddleCenter);
-        Rect report=new Rect(area.x+3,area.y+4,area.width*.58f,area.height-8); Rect evidence=new Rect(report.xMax+13,report.y,area.xMax-report.xMax-17,report.height);
-        ChapterPuzzleArt.Paper(report);ChapterPuzzleArt.Bed(evidence);
-        IndustrialUiArt.Label(new Rect(report.x+14,report.y+9,report.width-28,30),"MUAYENE RAPORU / ORHAN",centre);
-        float row=(report.height-54)/3f;
-        for(int i=0;i<3;i++)
+        Backdrop(Stage.Wood, Stage.DarkWood);
+        stage.Add("Clipboard", ToonMesh.Box(new Vector3(4.35f, 3.35f, .08f), .05f), Stage.DarkWood, new Vector3(-1.85f, -.02f, -.05f), ink: .022f, shadowZ: 0);
+        stage.Add("Report", ToonMesh.Box(new Vector3(4.05f, 3.05f, .03f), .006f), Stage.Cream, new Vector3(-1.85f, -.08f, -.12f), ink: .01f);
+        stage.Add("Clip", ToonMesh.Box(new Vector3(1.2f, .24f, .16f), .05f), Stage.Steel, new Vector3(-1.85f, 1.54f, -.2f));
+        Caption(new Vector3(-1.85f, 1.20f, -.14f), 3.8f, .3f, .19f, () => "MUAYENE RAPORU · ORHAN");
+        for (int i = 0; i < 3; i++)
         {
-            Rect r=new Rect(report.x+12,report.y+41+i*row,report.width-24,row-5);
-            IndustrialUiArt.Fill(new Rect(r.x,r.yMax-2,r.width,1),new Color32(141,111,73,150));
-            IndustrialUiArt.Label(new Rect(r.x+4,r.y+3,r.width-10,i==1?r.height-31:r.height-8),Claims[i],ink);
-            if(selected==i||marked[i])ChapterPuzzleArt.CircleMark(new Rect(r.x+1,r.y+1,r.width-5,i==1?r.height-30:r.height-5),ChapterPuzzleArt.Red);
-            if(marked[i])IndustrialUiArt.Label(new Rect(r.xMax-104,r.yMax-23,103,21),"✓ ÇELİŞKİ",new GUIStyle(small){normal={textColor=ChapterPuzzleArt.Red}});
-            Rect claimHit=new Rect(r.x,r.y,r.width,i==1?r.height-29:r.height);
-            if(!marked[i]&&GUI.Button(claimHit,GUIContent.none,GUIStyle.none))selected=i;
-            if(i==1)
-            {
-                Rect note=new Rect(r.x+3,r.yMax-29,r.width-8,26);
-                IndustrialUiArt.Label(note,"el yazısı: yanık izi yok, ensede sert darbe",new GUIStyle(small){font=IndustrialUiArt.Handwritten,normal={textColor=new Color32(72,66,54,255)}});
-                if(GUI.Button(note,GUIContent.none,GUIStyle.none))
-                {
-                    noteRead=true;FactoryInvestigationLevel.Instance.RecordEvidence("medic-margin-note","Raporun kenar notu","Yanık izi yok, ensede sert darbe.");feedback="Kenar notu okunup kanıt kartına eklendi.";
-                }
-            }
+            int row = i;
+            stage.Add("Rule", ToonMesh.Box(new Vector3(3.7f, .014f, .004f), .001f), Stage.Dull, new Vector3(-1.85f, i == 0 ? .98f : i == 1 ? .36f : -.72f, -.14f), ink: 0);
+            Caption(Rows[i], 3.5f, .5f, .155f, () => Claims[row]);
+            circles[i] = stage.Add("Red circle", Ellipse(1.9f, .30f), Stage.Red, Rows[i] + Vector3.back * .03f, ink: 0, smooth: true);
+
+            Vector3 at = Card(i);
+            cards[i] = stage.Add("Exhibit", ToonMesh.Box(new Vector3(3.1f, .94f, .03f), .008f), Stage.Cream, at, null, Quaternion.Euler(0, 0, i == 1 ? 1f : -1f), .014f, 0);
+            pins[i] = stage.Add("Pin", ToonMesh.Sphere(.075f), Stage.Red, at + new Vector3(0, .38f, -.08f), ink: .012f);
+            Caption(at + new Vector3(.42f, -.05f, -.02f), 2.1f, .85f, .16f, () => row == 1 && !noteRead ? "Kenar notu\nÖnce belgeyi incele." : Exhibits[row]);
         }
-        IndustrialUiArt.Label(new Rect(evidence.x+9,evidence.y+9,evidence.width-18,26),"İĞNELENMİŞ DELİLLER",ChapterPuzzleArt.Light(body,13));
-        float cardH=(evidence.height-47)/3f;
-        for(int i=0;i<3;i++)
+        Vector3 prop = Card(0) + new Vector3(-1.08f, -.02f, -.14f);
+        stage.Add("Counter", ToonMesh.Box(new Vector3(.62f, .5f, .22f), .05f), Stage.Black, prop);
+        stage.Add("Display", ToonMesh.Box(new Vector3(.48f, .2f, .03f), .01f), Stage.Amber, prop + new Vector3(0, .06f, -.12f), ink: .008f);
+        Caption(prop + new Vector3(0, .06f, -.14f), .6f, .2f, .15f, () => "22:11");
+        prop = Card(1) + new Vector3(-1.08f, -.02f, -.06f);
+        stage.Add("Scrap", ToonMesh.Box(new Vector3(.52f, .58f, .02f), .004f), Stage.Yellow, prop, null, Quaternion.Euler(0, 0, 6), .012f);
+        for (int i = 0; i < 3; i++)
+            stage.Add("Writing", ToonMesh.Box(new Vector3(i == 2 ? .22f : .36f, .025f, .004f), .001f), Stage.Ink, prop + new Vector3(i == 2 ? -.07f : 0, .13f - i * .12f, -.014f), null, Quaternion.Euler(0, 0, 6), 0);
+        prop = Card(2) + new Vector3(-1.08f, -.1f, -.12f);
+        stage.Add("Palm", ToonMesh.Box(new Vector3(.36f, .34f, .14f), .06f), Stage.Black, prop);
+        for (int i = 0; i < 4; i++)
+            stage.Add("Finger", ToonMesh.Box(new Vector3(.085f, .27f, .1f), .035f), Stage.Black, prop + new Vector3(-.135f + i * .09f, .26f + (i == 1 || i == 2 ? .04f : 0), 0), null, Quaternion.Euler(0, 0, 6 - i * 4), .012f);
+        stage.Add("Thumb", ToonMesh.Box(new Vector3(.09f, .24f, .1f), .035f), Stage.Black, prop + new Vector3(.24f, .05f, 0), null, Quaternion.Euler(0, 0, -38), .012f);
+        stage.Add("Cuff", ToonMesh.Box(new Vector3(.40f, .1f, .16f), .03f), Stage.Dull, prop + Vector3.down * .2f, ink: .012f);
+
+        pencil = stage.Group("Red pencil", Vector3.zero);
+        Transform body = stage.Group("Pencil body", Vector3.zero, pencil);
+        body.localRotation = Quaternion.FromToRotation(Vector3.back, new Vector3(.55f, .7f, -.7f).normalized);
+        stage.Add("Lead", ToonMesh.Lathe(16, new Vector2(.055f, -.2f), new Vector2(.004f, 0)), Stage.Cream, Vector3.zero, body, ink: .01f);
+        stage.Add("Shaft", ToonMesh.Disc(.06f, .85f, .01f, 6), Stage.Red, Vector3.back * .62f, body, ink: .014f);
+        stage.Add("Ferrule", ToonMesh.Disc(.065f, .1f, .01f, 20), Stage.Brass, Vector3.back * 1.08f, body, ink: .01f);
+        pencil.gameObject.SetActive(false);
+    }
+
+    private static Mesh Ellipse(float width, float height)
+    {
+        var points = new Vector3[48];
+        for (int i = 0; i < points.Length; i++)
         {
-            Rect card=new Rect(evidence.x+10,evidence.y+40+i*cardH,evidence.width-20,cardH-7);ChapterPuzzleArt.Paper(card);
-            IndustrialPuzzleUi.Disc(new Vector2(card.center.x,card.y+5),4,ChapterPuzzleArt.Red);
-            IndustrialUiArt.Label(new Rect(card.x+9,card.y+11,card.width-18,card.height-14),i==1&&!noteRead?"Kenar notu\nÖnce belgeyi incele.":Exhibits[i],ink);
-            if(marked[i])ChapterPuzzleArt.Border(card,ChapterPuzzleArt.Green,2);
-            if(GUI.Button(card,GUIContent.none,GUIStyle.none)){Match(i);if(Solved)return false;}
+            float a = i * Mathf.PI * 2f / points.Length;
+            // A slight wobble keeps it hand drawn.
+            points[i] = new Vector3(Mathf.Cos(a) * (width + Mathf.Sin(a * 3f) * .02f), Mathf.Sin(a) * (height + Mathf.Cos(a * 2f) * .02f), 0);
         }
-        if(selected>=0)
+        return ToonMesh.Tube(points, .017f, true);
+    }
+
+    private protected override void Animate(float dt)
+    {
+        for (int i = 0; i < 3; i++)
         {
-            Vector2 p=Event.current.mousePosition;IndustrialPuzzleUi.Line(p,p+new Vector2(13,-23),5,ChapterPuzzleArt.Red);
-            IndustrialPuzzleUi.Line(p,p+new Vector2(2,-4),2,ChapterPuzzleArt.Dark);
+            bool shown = selected == i || marked[i];
+            if (circles[i].gameObject.activeSelf != shown) circles[i].gameObject.SetActive(shown);
+            stage.Repaint(pins[i], marked[i] ? Stage.Green : Stage.Red);
         }
-        return true;
+        bool holding = selected >= 0 && PointerInside;
+        if (pencil.gameObject.activeSelf != holding) pencil.gameObject.SetActive(holding);
+        if (holding) pencil.localPosition = stage.Unproject(Pointer, -.3f);
+    }
+
+    private protected override void Interact()
+    {
+        if (Event.current.type == EventType.Repaint)
+        {
+            Write(MarginNote, 3.6f, .3f, .17f, "el yazısı: yanık izi yok, ensede sert darbe", font: IndustrialUiArt.Handwritten);
+            for (int i = 0; i < 3; i++) if (marked[i]) Write(Card(i) + new Vector3(.95f, .33f, -.03f), 1.1f, .2f, .13f, "ÇELİŞKİ");
+        }
+        if (ClickedAt(MarginNote, new Vector2(3.8f, .32f)))
+        {
+            noteRead = true;
+            FactoryInvestigationLevel.Instance.RecordEvidence("medic-margin-note", "Raporun kenar notu", "Yanık izi yok, ensede sert darbe.");
+            feedback = "Kenar notu okunup kanıt kartına eklendi.";
+            PlayMechanicCue(MechanicCue.Click);
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            if (!marked[i] && ClickedAt(Rows[i], new Vector2(3.9f, .58f))) { selected = i; PlayMechanicCue(MechanicCue.Click); }
+            if (!marked[i] && ClickedAt(Card(i), new Vector2(3.1f, .94f))) Match(i);
+        }
     }
 }

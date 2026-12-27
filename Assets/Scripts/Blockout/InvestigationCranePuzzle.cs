@@ -1,7 +1,8 @@
 using UnityEngine;
+using Stage = ToonPuzzleStage;
 
 /// <summary>Two-axis, stop-to-stop cargo travel. The suspended load slides until a physical stop.</summary>
-public sealed class InvestigationCranePuzzle : InvestigationPuzzlePanel
+public sealed class InvestigationCranePuzzle : ToonPuzzlePanel
 {
     private const int Size = 5;
     private static readonly Vector2Int[] Start = { new Vector2Int(1,2), new Vector2Int(4,2) };
@@ -26,7 +27,7 @@ public sealed class InvestigationCranePuzzle : InvestigationPuzzlePanel
     }
     private void Slide(Vector2Int direction)
     {
-        if (moving >= 0 || Solved) return;
+        if (moving >= 0 || Solved || Locked) return;
         Vector2Int arrival = cargo[selected];
         while (!Blocked(arrival + direction, selected)) arrival += direction;
         if (arrival == cargo[selected]) { feedback = "Kanca durdurucuya dayandı."; PlayMechanicCue(MechanicCue.Click); return; }
@@ -43,71 +44,120 @@ public sealed class InvestigationCranePuzzle : InvestigationPuzzlePanel
         inventory.AddInvestigationDocument("Bant 3 bakım etiketi");
         inventory.ShowObservation(GetComponent<InvestigationSpot>(), "Yükler kalktı. Ezilmiş yemek tasının içindeki bakım etiketini aldım. Bant 3'ün paneline ulaşabilirim.");
     }
-    protected override bool DrawPuzzle(Rect area)
+    // ---- Yard model ----------------------------------------------------------
+    private const float Cell = .64f, BeamZ = -1.05f;
+    private static readonly Vector2 Board = new Vector2(-2.15f, 0);
+    private readonly Transform[] crates = new Transform[2], lamps = new Transform[2];
+    private readonly Transform[,] marks = new Transform[2, 4];
+    private readonly Key[] move = new Key[4];
+    private static readonly Vector2Int[] Directions = { Vector2Int.down, Vector2Int.right, Vector2Int.up, Vector2Int.left };
+    private Transform beam, trolley, stick;
+    private Vector2 hook = Start[0], lean;
+
+    private static Vector3 At(Vector2 cell, float z) => new Vector3(Board.x + (cell.x - 2) * Cell, Board.y - (cell.y - 2) * Cell, z);
+
+    private protected override void Build()
     {
-        float side = Mathf.Min(area.height - 16, area.width * .56f);
-        Rect board = new Rect(area.x + 7, area.y + 8, side, side);
-        float cell = side / Size;
-        ChapterPuzzleArt.Bed(board);
-        Rect Cell(Vector2 position) => new Rect(board.x + position.x * cell + 3, board.y + position.y * cell + 3, cell - 6, cell - 6);
-        var stamp = ChapterPuzzleArt.Light(body, 16);
-        for (int y = 0; y < Size; y++) for (int x = 0; x < Size; x++)
+        Backdrop(Stage.Enamel, Stage.EnamelDark);
+        stage.Add("Yard", ToonMesh.Box(new Vector3(Cell * 5 + .12f, Cell * 5 + .12f, .08f), .03f), Stage.Black, new Vector3(Board.x, Board.y, -.04f), ink: .02f);
+        Mesh tile = ToonMesh.Box(new Vector3(Cell - .05f, Cell - .05f, .04f), .012f);
+        for (int y = 0; y < Size; y++)
+        for (int x = 0; x < Size; x++)
+            stage.Add("Floor", tile, Stage.Dull, At(new Vector2(x, y), -.09f), ink: 0);
+        for (int i = 0; i < 2; i++)
         {
-            Rect tile = Cell(new Vector2(x,y));
-            IndustrialUiArt.Fill(tile, new Color32(64, 75, 75, 150));
-            ChapterPuzzleArt.Border(tile, new Color32(117, 132, 126, 120), 1f);
-        }
-        for (int i = 0; i < Goals.Length; i++)
-        {
-            Rect tile = Cell(Goals[i]);
-            ChapterPuzzleArt.Border(tile, cargo[i] == Goals[i] ? ChapterPuzzleArt.Green : ChapterPuzzleArt.Gold, 3f);
-            IndustrialUiArt.Label(tile, ""+(char)('A'+i), stamp);
+            Vector3 goal = At(Goals[i], -.125f);
+            for (int k = 0; k < 4; k++)
+            {
+                bool flat = k < 2;
+                marks[i, k] = stage.Add("Park line", ToonMesh.Box(flat ? new Vector3(Cell - .06f, .06f, .02f) : new Vector3(.06f, Cell - .06f, .02f), .004f), Stage.Yellow,
+                    goal + (flat ? Vector3.up : Vector3.right) * (k % 2 == 0 ? 1 : -1) * (Cell * .5f - .07f), ink: 0);
+            }
+            int index = i;
+            Caption(goal, .5f, .5f, .28f, () => cargo[index] == Goals[index] && moving != index ? "" : "AB"[index].ToString(), true);
         }
         foreach (var stop in Stops)
         {
-            Rect tile = Cell(stop); IndustrialUiArt.Fill(tile, ChapterPuzzleArt.Dark);
-            for (float x = tile.x + 8; x < tile.xMax - 4; x += 9)
-                IndustrialPuzzleUi.Line(new Vector2(x, tile.y + 3), new Vector2(Mathf.Min(x + 8,tile.xMax-2),tile.yMax-3), 3f, ChapterPuzzleArt.Gold);
+            Vector3 at = At(stop, -.24f);
+            stage.Add("Stop", ToonMesh.Box(new Vector3(.52f, .52f, .28f), .06f), Stage.Yellow, at);
+            for (int k = -1; k <= 1; k++)
+                stage.Add("Stripe", ToonMesh.Box(new Vector3(.075f, .5f - Mathf.Abs(k) * .16f, .012f), .003f), Stage.Ink, at + new Vector3(k * .15f, 0, -.145f), null, Quaternion.Euler(0, 0, -35), 0);
         }
+        for (int i = 0; i < 2; i++)
+        {
+            crates[i] = stage.Group("Crate", At(cargo[i], -.36f));
+            stage.Add("Core", ToonMesh.Box(new Vector3(.46f, .46f, .42f), .02f), Stage.DarkWood, Vector3.zero, crates[i], ink: .012f);
+            for (int k = -1; k <= 1; k++)
+                stage.Add("Plank", ToonMesh.Box(new Vector3(.45f, .13f, .03f), .01f), Stage.Wood, new Vector3(0, k * .15f, -.215f), crates[i], ink: .008f);
+            foreach (float side in new[] { -.2f, .2f })
+                stage.Add("Batten", ToonMesh.Box(new Vector3(.07f, .5f, .04f), .012f), Stage.Wood, new Vector3(side, 0, -.24f), crates[i], ink: .01f);
+        }
+        foreach (float side in new[] { -1f, 1f })
+            stage.Add("Runway", ToonMesh.Box(new Vector3(.12f, Cell * 5 + .2f, .16f), .03f), Stage.Steel, new Vector3(Board.x + side * (Cell * 2.5f + .13f), 0, BeamZ + .12f));
+        beam = stage.Add("Beam", ToonMesh.Box(new Vector3(Cell * 5 + .5f, .11f, .12f), .03f), Stage.Brass, At(new Vector2(2, 2), BeamZ));
+        trolley = stage.Group("Trolley", At(cargo[0], BeamZ));
+        stage.Add("Carriage", ToonMesh.Box(new Vector3(.27f, .22f, .16f), .04f), Stage.Red, Vector3.zero, trolley);
+        stage.Add("Hook", ToonMesh.Torus(.07f, .022f, 24, 8), Stage.Steel, new Vector3(0, 0, .32f), trolley, ink: .01f);
+
+        const float pad = 2.35f;
+        stage.Add("Pendant", ToonMesh.Box(new Vector3(2.9f, 2.35f, .14f), .08f), Stage.Dull, new Vector3(pad, .42f, -.07f), shadowZ: 0);
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 d = Directions[i];
+            move[i] = AddKey("", new Vector3(pad + d.x * .78f, .42f - d.y * .78f, -.12f), new Vector2(.52f, .52f), Stage.Cream);
+            Arrow(move[i], i * 90f, .15f);
+        }
+        stage.Add("Stick seat", ToonMesh.Disc(.36f, .1f, .03f), Stage.Black, new Vector3(pad, .42f, -.18f));
+        stick = stage.Group("Stick", new Vector3(pad, .42f, -.2f));
+        stage.Add("Stem", ToonMesh.Disc(.06f, .4f, .01f, 20), Stage.Steel, Vector3.back * .2f, stick);
+        stage.Add("Ball", ToonMesh.Sphere(.21f, 28), Stage.Red, Vector3.back * .46f, stick);
+        for (int i = 0; i < 2; i++)
+        {
+            int index = i;
+            float left = pad - .75f + i * 1.5f;
+            Plate(new Vector3(left + .1f, -1.26f, -.1f), 1.05f, () => "PARK " + "AB"[index], .32f, .16f);
+            lamps[i] = Lamp(new Vector3(left - .60f, -1.26f, 0));
+        }
+    }
+
+    private protected override void Animate(float dt)
+    {
         float t = moving < 0 ? 1f : Mathf.Clamp01((Time.unscaledTime - moveStarted) / moveDuration);
-        Vector2 hook = cargo[selected];
-        for (int i = 0; i < cargo.Length; i++)
+        for (int i = 0; i < 2; i++)
         {
-            Vector2 pos = i == moving ? Vector2.Lerp(from,to,Mathf.SmoothStep(0,1,t)) : (Vector2)cargo[i];
-            Rect crate = Cell(pos); crate = new Rect(crate.x + 4, crate.y + 4, crate.width - 8, crate.height - 8);
-            IndustrialUiArt.Fill(new Rect(crate.x+3,crate.y+4,crate.width,crate.height),new Color(0,0,0,.35f));
-            IndustrialUiArt.Fill(crate,new Color32(144,98,52,255));
-            for (int slat=1;slat<4;slat++) IndustrialUiArt.Fill(new Rect(crate.x,crate.y+crate.height*slat/4f,crate.width,2),new Color32(90,61,38,255));
-            ChapterPuzzleArt.Border(crate, i==selected ? ChapterPuzzleArt.Gold : new Color32(95,65,39,255),3);
-            IndustrialPuzzleUi.Line(new Vector2(crate.x+4,crate.yMax-4),new Vector2(crate.xMax-4,crate.y+4),4,new Color32(188,135,69,255));
-            IndustrialUiArt.Label(crate,""+(char)('A'+i),stamp);
-            if (moving<0 && GUI.Button(crate,GUIContent.none,GUIStyle.none)) selected=i;
-            if(i==selected) hook=pos;
+            bool sliding = i == moving;
+            Vector2 cell = sliding ? Vector2.Lerp(from, to, Mathf.SmoothStep(0, 1, t)) : (Vector2)cargo[i];
+            float lift = sliding ? Mathf.Clamp01(Mathf.Min(t, 1f - t) * 6f) * .12f : 0f;
+            crates[i].localPosition = At(cell, -.36f - lift);
+            // The load swings back a little while it travels.
+            Vector2 way = sliding ? (to - from).normalized * Mathf.Sin(t * Mathf.PI * 2f) * 7f : Vector2.zero;
+            crates[i].localRotation = Quaternion.Euler(way.y, way.x, 0);
+            if (i == selected) hook = sliding ? cell : Vector2.MoveTowards(hook, cell, dt * 9f);
+            bool parked = cargo[i] == Goals[i] && !sliding;
+            stage.Repaint(lamps[i], parked ? Stage.Green : Stage.Dull);
+            for (int k = 0; k < 4; k++) stage.Repaint(marks[i, k], parked ? Stage.Green : Stage.Yellow);
         }
-        Vector2 hc=Cell(hook).center;
-        IndustrialPuzzleUi.Line(new Vector2(board.x,hc.y),new Vector2(board.xMax,hc.y),3f,new Color32(199,158,84,200));
-        IndustrialPuzzleUi.Line(new Vector2(hc.x,board.y),new Vector2(hc.x,hc.y),2f,IndustrialUiArt.Parchment);
-        IndustrialPuzzleUi.Disc(hc,7,ChapterPuzzleArt.Gold);
-        IndustrialPuzzleUi.Disc(hc,3,ChapterPuzzleArt.Dark);
-        if(moving>=0)
+        trolley.localPosition = At(hook, BeamZ);
+        beam.localPosition = new Vector3(Board.x, trolley.localPosition.y, BeamZ + .02f);
+        lean = Vector2.Lerp(lean, moving >= 0 ? (to - from).normalized : Vector2.zero, 1f - Mathf.Exp(-16f * dt));
+        stick.localRotation = Quaternion.Euler(-lean.y * 24f, lean.x * -24f, 0);
+        if (moving < 0 || t < 1f) return;
+        moving = -1;
+        if (Parked()) { PlayMechanicCue(MechanicCue.Click); Settle("İki yük de yerinde.", Complete); }
+    }
+
+    private protected override void Interact()
+    {
+        for (int i = 0; i < 4; i++) if (Clicked(move[i])) Slide(Directions[i]);
+        for (int i = 0; i < 2; i++)
         {
-            for(int i=0;i<5;i++) IndustrialPuzzleUi.Disc(hc+new Vector2((i-2)*5,9+t*12),3+t*5,new Color(.70f,.62f,.47f,(1-t)*.18f));
-            if(t>=1f) {moving=-1;if(Parked()){Complete();return false;}}
+            Vector3 top = crates[i].localPosition + Vector3.back * .27f;
+            if (moving < 0 && ClickedAt(top, Vector2.one * .56f)) { selected = i; PlayMechanicCue(MechanicCue.Click); }
         }
-        Rect control = new Rect(board.xMax+18,area.y+9,area.xMax-board.xMax-25,side);
-        ChapterPuzzleArt.Bed(control);
-        IndustrialUiArt.Label(new Rect(control.x+12,control.y+12,control.width-24,32),"KUMANDA / X-Y",stamp);
-        float key=Mathf.Min(73,Mathf.Min((control.width-32)/3f,(control.height-100)/3f));
-        Vector2 c=new Vector2(control.center.x,control.center.y+5);
-        Rect K(int x,int y)=>new Rect(c.x+x*key-key*.45f,c.y+y*key-key*.45f,key*.9f,key*.9f);
-        if(ChapterPuzzleArt.Key(K(0,-1),"↑",stamp)) Slide(Vector2Int.down);
-        if(ChapterPuzzleArt.Key(K(0,1),"↓",stamp)) Slide(Vector2Int.up);
-        if(ChapterPuzzleArt.Key(K(-1,0),"←",stamp)) Slide(Vector2Int.left);
-        if(ChapterPuzzleArt.Key(K(1,0),"→",stamp)) Slide(Vector2Int.right);
-        IndustrialPuzzleUi.Disc(c,key*.30f,ChapterPuzzleArt.Gold);
-        IndustrialPuzzleUi.Disc(c,key*.21f,ChapterPuzzleArt.Dark);
-        IndustrialUiArt.Label(K(0,0),""+(char)('A'+selected),stamp);
-        IndustrialUiArt.Label(new Rect(control.x+8,control.yMax-44,control.width-16,34),"PARK " + (cargo[0]==Goals[0]?"A ✓":"A —")+"   "+(cargo[1]==Goals[1]?"B ✓":"B —"),stamp);
-        return true;
+        if (moving < 0 && ClickedAt(stick.localPosition + Vector3.back * .46f, Vector2.one * .45f)) { selected = 1 - selected; PlayMechanicCue(MechanicCue.Click); }
+        if (Event.current.type != EventType.Repaint) return;
+        for (int i = 0; i < 2; i++) if (i != selected) Write(crates[i].localPosition + Vector3.back * .27f, .4f, .4f, .26f, "AB"[i].ToString(), true);
+        Write(trolley.localPosition + Vector3.back * .09f, .4f, .3f, .2f, "AB"[selected].ToString(), true);
+        Write(stick.localPosition + stick.localRotation * Vector3.back * .67f, .4f, .4f, .24f, "AB"[selected].ToString(), true);
     }
 }

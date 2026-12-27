@@ -148,6 +148,111 @@ internal static class ToonMesh
         return b.Build("Toon ball");
     }
 
+    /// <summary>A flat shape pushed out along Z. The outline must be star-shaped around the origin.</summary>
+    internal static Mesh Extrude(float depth, params Vector2[] outline)
+    {
+        var b = new Builder();
+        Vector3 front = Vector3.back * depth * .5f;
+        for (int i = 0; i < outline.Length; i++)
+        {
+            Vector3 p = outline[i], q = outline[(i + 1) % outline.Length];
+            b.Triangle(front, p + front, q + front, Vector3.back, Vector3.back, Vector3.back);
+            Vector3 side = Vector3.Cross(q - p, Vector3.forward).normalized;
+            if (Vector3.Dot(side, p + q) < 0f) side = -side;
+            b.Quad(p + front, q + front, q - front, p - front, side);
+        }
+        return b.Build("Toon cut shape");
+    }
+
+    internal static Mesh Gear(int teeth, float root, float outer, float depth)
+    {
+        var outline = new Vector2[teeth * 4];
+        float step = 360f / teeth;
+        for (int i = 0; i < teeth; i++)
+        {
+            float centre = 90f + i * step;
+            outline[i * 4] = Clock(centre - step * .30f) * root;
+            outline[i * 4 + 1] = Clock(centre - step * .15f) * outer;
+            outline[i * 4 + 2] = Clock(centre + step * .15f) * outer;
+            outline[i * 4 + 3] = Clock(centre + step * .30f) * root;
+        }
+        return Extrude(depth, outline);
+    }
+
+    /// <summary>Square card of size x size cells with round punched holes. Row zero is the top row.</summary>
+    internal static Mesh PunchCard(int size, float cell, float hole, float depth, System.Func<int, int, bool> punched)
+    {
+        var b = new Builder();
+        float z = -depth * .5f, half = size * cell * .5f;
+        const int steps = 24;
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+        {
+            var c = new Vector3((x + .5f) * cell - half, half - (y + .5f) * cell, z);
+            float h = cell * .5f;
+            if (!punched(x, y))
+            {
+                b.Quad(c + new Vector3(-h, -h), c + new Vector3(-h, h), c + new Vector3(h, h), c + new Vector3(h, -h), Vector3.back);
+                continue;
+            }
+            for (int i = 0; i < steps; i++)
+            {
+                Vector3 d0 = Clock(i * 360f / steps), d1 = Clock((i + 1) * 360f / steps);
+                Vector3 e0 = d0 * (h / Mathf.Max(Mathf.Abs(d0.x), Mathf.Abs(d0.y))), e1 = d1 * (h / Mathf.Max(Mathf.Abs(d1.x), Mathf.Abs(d1.y)));
+                b.Quad(c + d0 * hole, c + e0, c + e1, c + d1 * hole, Vector3.back);
+                Vector3 back = Vector3.forward * depth;
+                b.Quad(c + d0 * hole, c + d1 * hole, c + d1 * hole + back, c + d0 * hole + back, -d0, -d1, -d1, -d0);
+            }
+        }
+        foreach (Vector3 n in new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right })
+        {
+            Vector3 t = Vector3.Cross(n, Vector3.forward), f = Vector3.forward * z;
+            b.Quad((n + t) * half + f, (n - t) * half + f, (n - t) * half - f, (n + t) * half - f, n);
+        }
+        return b.Build("Toon punched card");
+    }
+
+    /// <summary>Round cable through the points. Pass the previous mesh to reshape it in place.</summary>
+    internal static Mesh Tube(IList<Vector3> points, float radius, bool closed = false, Mesh reuse = null)
+    {
+        const int sides = 10;
+        int rows = closed ? points.Count + 1 : points.Count;
+        var vertices = new Vector3[rows * (sides + 1)];
+        var normals = new Vector3[vertices.Length];
+        for (int i = 0; i < rows; i++)
+        {
+            int at = i % points.Count;
+            Vector3 before = points[closed ? (at + points.Count - 1) % points.Count : Mathf.Max(0, at - 1)];
+            Vector3 after = points[closed ? (at + 1) % points.Count : Mathf.Min(points.Count - 1, at + 1)];
+            Vector3 along = (after - before).normalized;
+            Vector3 u = Vector3.Cross(along, Vector3.forward);
+            u = u.sqrMagnitude < 1e-6f ? Vector3.right : u.normalized;
+            Vector3 v = Vector3.Cross(along, u);
+            for (int j = 0; j <= sides; j++)
+            {
+                float a = j * Mathf.PI * 2f / sides;
+                Vector3 n = u * Mathf.Cos(a) + v * Mathf.Sin(a);
+                normals[i * (sides + 1) + j] = n;
+                vertices[i * (sides + 1) + j] = points[at] + n * radius;
+            }
+        }
+        var triangles = new int[(rows - 1) * sides * 6];
+        int k = 0;
+        for (int i = 0; i + 1 < rows; i++)
+        for (int j = 0; j < sides; j++)
+        {
+            int a = i * (sides + 1) + j, c = a + sides + 1;
+            bool flip = Vector3.Dot(Vector3.Cross(vertices[c] - vertices[a], vertices[a + 1] - vertices[a]), normals[a]) < 0f;
+            triangles[k++] = a; triangles[k++] = flip ? a + 1 : c; triangles[k++] = flip ? c : a + 1;
+            triangles[k++] = a + 1; triangles[k++] = flip ? c + 1 : c; triangles[k++] = flip ? c : c + 1;
+        }
+        Mesh mesh = reuse != null ? reuse : new Mesh { name = "Toon cable", hideFlags = HideFlags.HideAndDontSave };
+        mesh.Clear();
+        mesh.vertices = vertices; mesh.normals = normals; mesh.triangles = triangles;
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
     /// <summary>Flat band on a dial. Angles run clockwise from twelve o'clock.</summary>
     internal static Mesh Band(float inner, float outer, float from, float to)
     {

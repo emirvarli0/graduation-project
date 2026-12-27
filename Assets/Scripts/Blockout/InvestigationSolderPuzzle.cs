@@ -1,17 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Stage = ToonPuzzleStage;
 
 /// <summary>Draw three nonintersecting paths on the 5x5 burned access-card PCB.</summary>
-public sealed class InvestigationSolderPuzzle : InvestigationPuzzlePanel
+public sealed class InvestigationSolderPuzzle : ToonPuzzlePanel
 {
     private const int Size=5;
     private static readonly Vector2Int[] A={new Vector2Int(0,0),new Vector2Int(0,1),new Vector2Int(0,3)};
     private static readonly Vector2Int[] B={new Vector2Int(4,1),new Vector2Int(4,3),new Vector2Int(3,4)};
     private static readonly Vector2Int[] Burned={new Vector2Int(2,1),new Vector2Int(2,3)};
-    private static readonly Color[] Colors={new Color32(230,86,67,255),new Color32(235,184,69,255),new Color32(91,181,221,255)};
     private static readonly string[] Names={"GÜÇ","VERİ","TOPRAK"};
     private readonly List<Vector2Int>[] routes={new List<Vector2Int>(),new List<Vector2Int>(),new List<Vector2Int>()};
-    private int active=-1; private Vector2Int lastInput=new Vector2Int(-1,-1);private float sparkAt;private Vector2Int sparkCell;
+    private int active=-1; private Vector2Int lastInput=new Vector2Int(-1,-1);
     protected override string Heading=>"ATÖLYE / ERİŞİM KARTI LEHİMLEME";
     protected override string Instructions=>"Bir renkli pine tıkla; komşu hücrelerden sürükleyerek aynı renk pine bakır yol çek. Yanmış hücrelere ve başka devrelere dokunma.";
     protected override string Hint=>"Gücü üst kenardan, veriyi orta hattan, toprağı alt taraftan geçir. Bir önceki hücreye dönerek lehimi geri al.";
@@ -31,7 +31,7 @@ public sealed class InvestigationSolderPuzzle : InvestigationPuzzlePanel
                 if(existing>=0){route.RemoveRange(existing+1,route.Count-existing-1);return;}
                 foreach(var burned in Burned)if(burned==cell){Fault(cell,"Bu pad yanmış; etrafından dolaş.");return;}
                 for(int i=0;i<routes.Length;i++)if(i!=active&&(routes[i].Contains(cell)||A[i]==cell||B[i]==cell)){Fault(cell,"Devre yolları kesişmemeli.");return;}
-                route.Add(cell);sparkCell=cell;sparkAt=Time.unscaledTime;feedback="";
+                route.Add(cell);feedback="";
                 if(CompleteRoute(active)){PlayMechanicCue(MechanicCue.Click);active=-1;}
                 return;
             }
@@ -40,64 +40,153 @@ public sealed class InvestigationSolderPuzzle : InvestigationPuzzlePanel
         for(int i=0;i<A.Length;i++)if(cell==A[i]||cell==B[i]){routes[i].Clear();routes[i].Add(cell);active=i;feedback="";return;}
         if(active>=0)feedback="Yalnızca bitişik lehim noktalarına ilerle.";
     }
-    private void Fault(Vector2Int cell,string text){feedback=text;sparkCell=cell;sparkAt=Time.unscaledTime;PlayMechanicCue(MechanicCue.Spark);}
+    private void Fault(Vector2Int cell,string text){feedback=text;if(stage!=null)Burst(At(cell,-.6f),false);PlayMechanicCue(MechanicCue.Spark);}
     private void Power()
     {
         for(int i=0;i<routes.Length;i++)if(!CompleteRoute(i)){feedback="Üç bağlantının da karşı pine ulaşması gerekli.";PlayMechanicCue(MechanicCue.Spark);return;}
+        PlayMechanicCue(MechanicCue.Click);active=-1;Settle("Üç hat da akım taşıyor. Kart yandı.",Finish);
+    }
+    private void Finish()
+    {
         MarkSolved();var level=FactoryInvestigationLevel.Instance;var inventory=FactoryAdventureSystem.Instance;
         inventory.RemoveInvestigationItem("Kırık erişim kartı");inventory.AddInvestigationDocument("Onarılmış erişim kartı");
         level.RecordEvidence("card-repaired","Üst kat erişim kartı onarıldı","Güç, veri ve toprak hatları yeniden köprülendi. Kart, Arşiv ve Laboratuvar geçiş okuyucusunda kullanılabilir.");
         inventory.ShowObservation(GetComponent<InvestigationSpot>(),"Güç, veri ve toprak bağlı. Kartın ışığı yeşil. Koridordaki geçiş okuyucusuna dönmeliyim.");
     }
-    protected override bool DrawPuzzle(Rect area)
+    // ---- Circuit board model -------------------------------------------------
+    private const float Cell = .64f, RouteZ = -.24f;
+    private static readonly Vector2 Board = new Vector2(-1.75f, 0);
+    private static readonly Stage.Paint[] RoutePaints = { Stage.Red, Stage.Yellow, Stage.Blue };
+    private readonly Transform[] tracks = new Transform[3], lamps = new Transform[3];
+    private readonly Mesh[] trackMeshes = new Mesh[3];
+    private readonly int[] drawn = new int[3];
+    private readonly Transform[,] cores = new Transform[3, 2];
+    private Transform iron, cardLamp;
+    private Key power;
+
+    private static Vector3 At(Vector2Int cell, float z) => new Vector3(Board.x + (cell.x - 2) * Cell, Board.y - (cell.y - 2) * Cell, z);
+
+    private protected override void Build()
     {
-        var light=ChapterPuzzleArt.Light(body,14);float side=Mathf.Min(area.height-14,area.width*.61f);
-        Rect pcb=new Rect(area.x+8,area.y+7,side,side);float c=side/Size;
-        IndustrialUiArt.Fill(pcb,new Color32(25,63,46,255));ChapterPuzzleArt.Border(pcb,ChapterPuzzleArt.Gold,3);
-        Vector2 Centre(Vector2Int p)=>new Vector2(pcb.x+(p.x+.5f)*c,pcb.y+(p.y+.5f)*c);
-        for(int y=0;y<Size;y++)for(int x=0;x<Size;x++)
+        Backdrop(Stage.Wood, Stage.DarkWood);
+        stage.Add("Card", ToonMesh.Box(new Vector3(Cell * 5 + .16f, Cell * 5 + .10f, .12f), .05f), Stage.Board, new Vector3(Board.x, Board.y, -.08f), ink: .022f, shadowZ: 0);
+        Mesh across = ToonMesh.Box(new Vector3(Cell, .022f, .01f), .002f), along = ToonMesh.Box(new Vector3(.022f, Cell, .01f), .002f), pad = ToonMesh.Disc(.09f, .04f, .01f, 24);
+        for (int y = 0; y < Size; y++)
+        for (int x = 0; x < Size; x++)
         {
-            Vector2 p=Centre(new Vector2Int(x,y));IndustrialPuzzleUi.Disc(p,c*.14f,new Color32(151,111,56,255));IndustrialPuzzleUi.Disc(p,c*.075f,new Color32(53,82,53,255));
-            if(x<Size-1)IndustrialPuzzleUi.Line(p,p+new Vector2(c,0),1,new Color32(114,150,94,80));
-            if(y<Size-1)IndustrialPuzzleUi.Line(p,p+new Vector2(0,c),1,new Color32(114,150,94,80));
+            var cell = new Vector2Int(x, y);
+            if (x < Size - 1) stage.Add("Etch", across, Stage.Green, At(cell, -.145f) + Vector3.right * Cell * .5f, ink: 0);
+            if (y < Size - 1) stage.Add("Etch", along, Stage.Green, At(cell, -.145f) + Vector3.down * Cell * .5f, ink: 0);
+            stage.Add("Pad", pad, Stage.Copper, At(cell, -.16f), ink: .008f);
         }
-        foreach(var p in Burned){Vector2 centre=Centre(p);IndustrialPuzzleUi.Disc(centre,c*.26f,new Color32(38,29,24,255));IndustrialPuzzleUi.Line(centre-new Vector2(9,9),centre+new Vector2(9,9),3,ChapterPuzzleArt.Red);IndustrialPuzzleUi.Line(centre+new Vector2(-9,9),centre+new Vector2(9,-9),3,ChapterPuzzleArt.Red);}
-        for(int i=0;i<routes.Length;i++)
+        foreach (var burned in Burned)
         {
-            for(int j=1;j<routes[i].Count;j++)
+            stage.Add("Scorch", ToonMesh.Disc(.25f, .04f, .01f, 28), Stage.Ink, At(burned, -.17f), ink: 0);
+            foreach (float a in new[] { 45f, -45f })
+                stage.Add("Cross", ToonMesh.Box(new Vector3(.36f, .06f, .03f), .01f), Stage.Red, At(burned, -.21f), null, Quaternion.Euler(0, 0, a), .008f);
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            trackMeshes[i] = ToonMesh.Tube(new[] { Vector3.zero, Vector3.right * .01f }, .055f);
+            tracks[i] = stage.Add("Solder", trackMeshes[i], RoutePaints[i], Vector3.zero, ink: .014f, smooth: true);
+            tracks[i].gameObject.SetActive(false);
+            for (int end = 0; end < 2; end++)
             {
-                Vector2 from=Centre(routes[i][j-1]),to=Centre(routes[i][j]);IndustrialPuzzleUi.Line(from,to,8,new Color32(126,73,30,255));IndustrialPuzzleUi.Line(from,to,5,Colors[i]);IndustrialPuzzleUi.Disc(to,4,Colors[i]);
+                Vector3 at = At(end == 0 ? A[i] : B[i], -.21f);
+                stage.Add("Pin", ToonMesh.Disc(.19f, .16f, .04f), RoutePaints[i], at);
+                cores[i, end] = stage.Add("Core", ToonMesh.Disc(.09f, .05f, .012f, 24), Stage.Cream, at + Vector3.back * .1f, ink: .008f);
             }
-            foreach(var endpoint in new[]{A[i],B[i]}){Vector2 p=Centre(endpoint);IndustrialPuzzleUi.Disc(p,c*.22f,Colors[i]);IndustrialPuzzleUi.Disc(p,c*.12f,CompleteRoute(i)?ChapterPuzzleArt.Green:ChapterPuzzleArt.Gold);}
         }
-        Event e=Event.current;
-        if(pcb.Contains(e.mousePosition)&&(e.type==EventType.MouseDown&&e.button==0||e.type==EventType.MouseDrag&&e.button==0))
+
+        const float x0 = 2.45f;
+        stage.Add("Tester", ToonMesh.Box(new Vector3(2.6f, 3.0f, .18f), .08f), Stage.Dull, new Vector3(x0, 0, -.09f), shadowZ: 0);
+        Plate(new Vector3(x0, 1.16f, -.2f), 2.0f, () => "DEVRE TESTİ", .32f, .17f);
+        for (int i = 0; i < 3; i++)
         {
-            Vector2Int pos=new Vector2Int(Mathf.Clamp((int)((e.mousePosition.x-pcb.x)/c),0,4),Mathf.Clamp((int)((e.mousePosition.y-pcb.y)/c),0,4));if(e.type==EventType.MouseDrag&&active>=0)
-            {
-                var route=routes[active];Vector2Int previous=route[route.Count-1];Vector2Int delta=pos-previous;
-                if(delta.x==0||delta.y==0)
-                {
-                    Vector2Int step=new Vector2Int(System.Math.Sign(delta.x),System.Math.Sign(delta.y));
-                    int distance=Mathf.Abs(delta.x)+Mathf.Abs(delta.y);
-                    for(int i=1;i<=distance&&active>=0;i++)
-                    {
-                        Vector2Int next=previous+step*i;Touch(next,false);
-                        if(active>=0&&routes[active][routes[active].Count-1]!=next)break;
-                    }
-                }
-                else Touch(pos,false);
-            }
-            else Touch(pos,true);
-            e.Use();
+            int route = i;
+            float y = .60f - i * .44f;
+            stage.Add("Colour", ToonMesh.Box(new Vector3(.24f, .24f, .08f), .03f), RoutePaints[i], new Vector3(x0 - .95f, y, -.21f), ink: .012f);
+            Caption(new Vector3(x0 - .02f, y, -.2f), 1.4f, .3f, .17f, () => Names[route], true, TextAnchor.MiddleLeft);
+            lamps[i] = Lamp(new Vector3(x0 + .92f, y, -.18f));
         }
-        float smoke=Mathf.Clamp01((Time.unscaledTime-sparkAt)/.45f);
-        if(smoke<1&&sparkAt>0)for(int i=0;i<4;i++)IndustrialPuzzleUi.Disc(Centre(sparkCell)+new Vector2(i*3-5,-smoke*25),3+smoke*8,new Color(.83f,.88f,.80f,(1-smoke)*.23f));
-        if(pcb.Contains(e.mousePosition)&&active>=0){IndustrialPuzzleUi.Line(e.mousePosition,e.mousePosition+new Vector2(15,-21),6,ChapterPuzzleArt.Gold);IndustrialPuzzleUi.Disc(e.mousePosition,3,new Color(1,.5f,.18f));}
-        Rect bench=new Rect(pcb.xMax+13,area.y+7,area.xMax-pcb.xMax-18,side);ChapterPuzzleArt.Bed(bench);
-        IndustrialUiArt.Label(new Rect(bench.x+7,bench.y+8,bench.width-14,29),"DEVRE TESTİ",light);
-        for(int i=0;i<3;i++){float y=bench.y+51+i*42;IndustrialPuzzleUi.Disc(new Vector2(bench.x+21,y+12),8,Colors[i]);IndustrialUiArt.Label(new Rect(bench.x+35,y,bench.width-42,24),Names[i]+(CompleteRoute(i)?" ✓":"  —"),light);}
-        if(ChapterPuzzleArt.Key(new Rect(bench.x+10,bench.yMax-43,bench.width-20,34),"AKIM VER",light)){Power();if(Solved)return false;}
-        return true;
+        cardLamp = Lamp(new Vector3(x0, -.66f, -.18f));
+        power = AddKey("AKIM VER", new Vector3(x0, -1.12f, -.12f), new Vector2(2.0f, .4f), Stage.Cream, .17f);
+
+        iron = stage.Group("Soldering iron", Vector3.zero);
+        Transform pen = stage.Group("Pen", Vector3.zero, iron);
+        pen.localRotation = Quaternion.FromToRotation(Vector3.back, new Vector3(.62f, .62f, -.75f).normalized);
+        stage.Add("Tip", ToonMesh.Lathe(24, new Vector2(.075f, -.34f), new Vector2(.06f, -.12f), new Vector2(.012f, 0)), Stage.Copper, Vector3.zero, pen, ink: .012f);
+        stage.Add("Barrel", ToonMesh.Disc(.08f, .4f, .02f, 24), Stage.Steel, Vector3.back * .5f, pen, ink: .012f);
+        stage.Add("Grip", ToonMesh.Disc(.13f, .75f, .05f, 28), Stage.Blue, Vector3.back * 1.05f, pen);
+        iron.gameObject.SetActive(false);
+    }
+
+    private protected override void Animate(float dt)
+    {
+        bool all = true;
+        for (int i = 0; i < 3; i++)
+        {
+            int state = routes[i].Count == 0 ? 0 : routes[i].Count * 100 + routes[i][routes[i].Count - 1].x * 10 + routes[i][routes[i].Count - 1].y;
+            if (state != drawn[i])
+            {
+                drawn[i] = state;
+                tracks[i].gameObject.SetActive(routes[i].Count > 1);
+                if (routes[i].Count > 1) ToonMesh.Tube(Trace(routes[i]), .06f, false, trackMeshes[i]);
+            }
+            bool complete = CompleteRoute(i);
+            all &= complete;
+            stage.Repaint(lamps[i], complete ? Stage.Green : Stage.Dull);
+            for (int end = 0; end < 2; end++) stage.Repaint(cores[i, end], complete ? Stage.Green : active == i ? Stage.Glow : Stage.Cream);
+        }
+        stage.Repaint(cardLamp, Locked ? Stage.Green : all ? Stage.Yellow : Stage.Red);
+        Vector3 tip = PointerInside ? stage.Unproject(Pointer, RouteZ - .12f) : Vector3.zero;
+        bool working = active >= 0 && PointerInside && OnBoard(tip);
+        if (iron.gameObject.activeSelf != working) iron.gameObject.SetActive(working);
+        if (working) iron.localPosition = tip;
+    }
+
+    /// <summary>Corners are rounded so the solder reads as one bead.</summary>
+    private static System.Collections.Generic.List<Vector3> Trace(System.Collections.Generic.List<Vector2Int> cells)
+    {
+        var points = new System.Collections.Generic.List<Vector3> { At(cells[0], RouteZ) };
+        for (int i = 1; i < cells.Count - 1; i++)
+        {
+            Vector3 a = At(cells[i - 1], RouteZ), b = At(cells[i], RouteZ), c = At(cells[i + 1], RouteZ);
+            Vector3 enter = b + (a - b) * .28f, leave = b + (c - b) * .28f;
+            for (int k = 0; k <= 4; k++) { float t = k / 4f; points.Add(Vector3.Lerp(Vector3.Lerp(enter, b, t), Vector3.Lerp(b, leave, t), t)); }
+        }
+        points.Add(At(cells[cells.Count - 1], RouteZ));
+        return points;
+    }
+
+    private static bool OnBoard(Vector3 p) => Mathf.Abs(p.x - Board.x) < Cell * 2.5f && Mathf.Abs(p.y - Board.y) < Cell * 2.5f;
+
+    private protected override void Interact()
+    {
+        if (Clicked(power)) { Power(); return; }
+        Event e = Event.current;
+        if (Locked || !PointerInside || e.button != 0 || e.type != EventType.MouseDown && e.type != EventType.MouseDrag) return;
+        Vector3 p = stage.Unproject(e.mousePosition, -.18f);
+        if (!OnBoard(p)) return;
+        var pos = new Vector2Int(Mathf.Clamp(Mathf.FloorToInt((p.x - Board.x) / Cell + 2.5f), 0, 4), Mathf.Clamp(Mathf.FloorToInt((Board.y - p.y) / Cell + 2.5f), 0, 4));
+        if (e.type == EventType.MouseDown) Touch(pos, true);
+        else if (active >= 0) DragTo(pos);
+        e.Use();
+    }
+
+    private void DragTo(Vector2Int pos)
+    {
+        var route = routes[active];
+        Vector2Int previous = route[route.Count - 1], delta = pos - previous;
+        if (delta.x != 0 && delta.y != 0) { Touch(pos, false); return; }
+        // A fast drag can skip cells, so walk through each one.
+        var step = new Vector2Int(System.Math.Sign(delta.x), System.Math.Sign(delta.y));
+        int distance = Mathf.Abs(delta.x) + Mathf.Abs(delta.y);
+        for (int i = 1; i <= distance && active >= 0; i++)
+        {
+            Vector2Int next = previous + step * i;
+            Touch(next, false);
+            if (active >= 0 && routes[active][routes[active].Count - 1] != next) break;
+        }
     }
 }

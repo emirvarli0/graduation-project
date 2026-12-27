@@ -647,7 +647,7 @@ public sealed class FactoryAdventureSystem : MonoBehaviour
 
     private void DrawInventory()
     {
-        if (dialogueOpen || pinOpen || puzzleOpen || containerOpen || InvestigationValvePuzzle.AnyOpen) return;
+        if (dialogueOpen || pinOpen || puzzleOpen || containerOpen || InvestigationPuzzlePanel.AnyOpen) return;
         bool wrench = FactoryGame.Instance != null && FactoryGame.Instance.CarryingWrench;
         int slots = inventory.Count + (wrench ? 1 : 0);
         if (slots == 0) return;

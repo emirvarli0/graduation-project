@@ -45,7 +45,7 @@ public sealed class FactoryInvestigationLevel : MonoBehaviour
     public int EvidenceCount => evidence.Count;
     public bool CameraOverrideActive { get; private set; }
     public void SetCameraOverride(bool active) { CameraOverrideActive = active; }
-    private bool TeamPanelOpen => FactoryAdventureSystem.PanelOpen || (FactoryGame.Instance != null && FactoryGame.Instance.PanelOpen) || (maintenanceInvestigation != null && maintenanceInvestigation.PanelOpen) || InvestigationValvePuzzle.AnyOpen;
+    private bool TeamPanelOpen => FactoryAdventureSystem.PanelOpen || (FactoryGame.Instance != null && FactoryGame.Instance.PanelOpen) || (maintenanceInvestigation != null && maintenanceInvestigation.PanelOpen) || InvestigationPuzzlePanel.AnyOpen;
     public bool PanelOpen => openSpot != null || mapOpen || notebookOpen || TeamPanelOpen;
     public bool BlocksWorldInput
     {
@@ -204,7 +204,7 @@ public sealed class FactoryInvestigationLevel : MonoBehaviour
         notebook.Add(title + "\n" + description);
         ShowToast("Araştırma defterine eklendi: " + title);
     }
-    public void ClosePanels() { InvestigationValvePuzzle.Close(); openSpot = null; mapOpen = false; notebookOpen = false; if (FactoryAdventureSystem.Instance != null) FactoryAdventureSystem.Instance.ClosePanels(); }
+    public void ClosePanels() { InvestigationPuzzlePanel.Close(); openSpot = null; mapOpen = false; notebookOpen = false; if (FactoryAdventureSystem.Instance != null) FactoryAdventureSystem.Instance.ClosePanels(); }
     public string InteractionText(InvestigationSpot spot)
     {
         string text = spot.description;

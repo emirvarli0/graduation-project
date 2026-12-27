@@ -26,8 +26,8 @@ public sealed class InvestigationSpot : MonoBehaviour
         {
             var pickup = GetComponent<InvestigationPickup>();
             if (pickup != null) { pickup.Take(level, inventory); return; }
-            var valves = GetComponent<InvestigationValvePuzzle>();
-            if (valves != null) { valves.Open(level, inventory); return; }
+            var puzzle = GetComponent<InvestigationPuzzlePanel>();
+            if (puzzle != null) { puzzle.Open(level, inventory); return; }
             var use = GetComponent<InvestigationItemUse>();
             if (use != null && use.Used) { level.player.Stop(); inventory.ShowObservation(this, use.alreadyUsedText); return; }
         }
